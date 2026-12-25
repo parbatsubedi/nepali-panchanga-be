@@ -24,7 +24,7 @@ calendar values are calculated, with a file for verified corrections.
 - **Panchanga:** tithi, nakshatra, pada, yoga, karana, Sun and Moon rashi, vara, sunrise, sunset,
   moonrise, moonset, lunar month with adhik and kshaya.
 - **Nine grahas** with speed and retrograde; lagna through the API.
-- **Kundali:** houses, navamsa and Vimshottari dasha from modern positions; no interpretation.
+- **Kundali:** houses, navamsa and Vimshottari dasha from modern positions, and a printable china; no interpretation.
 - **Festivals and ekadashi** by rule, plus fixed national dates.
 - **API:** day, month, year, date conversion, panchanga at an instant, grahas, astronomy positions.
 - **Website:** today, month, day (tithi timeline, grahas, calculation note), festivals, converter.

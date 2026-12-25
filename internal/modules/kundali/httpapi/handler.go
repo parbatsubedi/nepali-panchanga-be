@@ -13,6 +13,7 @@ import (
 	"nepali-panchanga-be/internal/modules/kundali"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
+	"nepali-panchanga-be/internal/modules/patro"
 	"nepali-panchanga-be/internal/platform/response"
 )
 
@@ -84,8 +85,19 @@ func (h *Handler) cast(c *gin.Context) {
 		panchangaapi.Fail(c, err)
 		return
 	}
+	bs, err := h.cal.FromAD(date)
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "DATE_OUT_OF_RANGE", calendar.ErrOutOfRange.Error())
+		return
+	}
 	c.Header("Cache-Control", "no-store")
-	response.OK(c, http.StatusOK, "Calculation successful", chart, map[string]any{
+	n := calendar.MonthNames[bs.Month-1]
+	response.OK(c, http.StatusOK, "Calculation successful", struct {
+		kundali.Kundali
+		BS   patro.BSDate `json:"bs"`
+		Eras patro.Eras   `json:"eras"`
+	}{chart, patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
+		patro.ErasOf(bs.Year, date, chart.LunarMonth)}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
 }

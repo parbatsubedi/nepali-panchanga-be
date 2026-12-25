@@ -101,7 +101,7 @@ paths:
                 lon: { type: number }
                 tz: { type: string, example: Asia/Kathmandu }
       responses:
-        "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth and vimshottari" }
+        "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth, vimshottari, bs, eras, lunar_month, sunrise, sunset, ishta_kaal and dinaman" }
         "400": { description: bad date, time or location }
   /panchanga/at:
     get:

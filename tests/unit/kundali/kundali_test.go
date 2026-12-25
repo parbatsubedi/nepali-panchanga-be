@@ -79,3 +79,29 @@ func TestCast(t *testing.T) {
 		t.Errorf("1980 offset %d", offset)
 	}
 }
+
+// A birth before sunrise belongs to the day that began the sunrise before.
+func TestIshtaKaal(t *testing.T) {
+	eph, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := panchanga.NewService(astronomy.NewService(eph))
+	zone := time.FixedZone("NPT", 5*3600+45*60)
+	loc := panchanga.Location{Latitude: 27.7172, Longitude: 85.324, Zone: zone}
+	for _, hour := range []int{2, 14} {
+		birth := time.Date(2000, 4, 7, hour, 30, 0, 0, zone)
+		k, err := kundali.Cast(context.Background(), s, birth, loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		since := birth.Sub(k.Sunrise)
+		got := time.Duration(k.Ishta.Ghati*60+k.Ishta.Pala) * 24 * time.Second
+		if since < 0 || since >= 25*time.Hour || (since-got).Abs() >= 24*time.Second {
+			t.Errorf("%v: sunrise %v, ishta %+v", birth, k.Sunrise, k.Ishta)
+		}
+		if wantDay := map[int]int{2: 6, 14: 7}[hour]; k.Sunrise.Day() != wantDay {
+			t.Errorf("%v: sunrise on day %d", birth, k.Sunrise.Day())
+		}
+	}
+}

@@ -5,6 +5,7 @@ package kundali
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"nepali-panchanga-be/internal/modules/element"
@@ -37,6 +38,26 @@ type Kundali struct {
 	Vara      element.Name       `json:"vara"`
 	Panchanga panchanga.Elements `json:"panchanga"` // at birth
 	Dashas    []Dasha            `json:"vimshottari"`
+	// The day of the birth runs from the sunrise before it to the next one.
+	Sunrise    time.Time            `json:"sunrise"`
+	Sunset     time.Time            `json:"sunset"`
+	Ishta      GhatiPala            `json:"ishta_kaal"` // since sunrise
+	Dinaman    GhatiPala            `json:"dinaman"`    // sunrise to sunset
+	LunarMonth panchanga.LunarMonth `json:"lunar_month"`
+}
+
+var errNoSunrise = errors.New("no sunrise or sunset found")
+
+// GhatiPala is a duration in the traditional units: 60 pala make a ghati of 24
+// minutes.
+type GhatiPala struct {
+	Ghati int `json:"ghati"`
+	Pala  int `json:"pala"`
+}
+
+func ghatiPala(d time.Duration) GhatiPala {
+	palas := int(d / (24 * time.Second))
+	return GhatiPala{palas / 60, palas % 60}
 }
 
 // navamsaSign is the sign, 0 for Mesha, of the ninth part of a sign that a
@@ -75,6 +96,23 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	}
 	for _, g := range sky.Grahas {
 		out.Grahas = append(out.Grahas, Graha{g.Name, place(g.Point, sky.Lagna), g.Retrograde})
+	}
+	y, m, d := out.Birth.Date()
+	from := time.Date(y, m, d, 0, 0, 0, 0, loc.Zone)
+	rise, set, err := drik.RiseSet(from, from.AddDate(0, 0, 1), loc, false)
+	if err == nil && rise != nil && birth.Before(*rise) {
+		rise, set, err = drik.RiseSet(from.AddDate(0, 0, -1), from, loc, false)
+	}
+	if err != nil {
+		return Kundali{}, err
+	}
+	if rise == nil || set == nil {
+		return Kundali{}, errNoSunrise
+	}
+	out.Sunrise, out.Sunset = rise.In(loc.Zone), set.In(loc.Zone)
+	out.Ishta, out.Dinaman = ghatiPala(birth.Sub(*rise)), ghatiPala(set.Sub(*rise))
+	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
+		return Kundali{}, err
 	}
 	moon := sky.Grahas[1].Longitude
 	out.Dashas = Vimshottari(moon/nakshatra.Kind.Degrees, out.Birth)

@@ -56,9 +56,9 @@ func bsDate(d calendar.Date) BSDate {
 	return BSDate{d, d.String(), n[0], n[1]}
 }
 
-// eras derives the year counts. Shaka turns over with 1 Baisakh. Nepal Sambat
+// ErasOf derives the year counts. Shaka turns over with 1 Baisakh. Nepal Sambat
 // turns over at the new moon that opens lunar Kartika.
-func eras(bsYear int, ad time.Time, m panchanga.LunarMonth) Eras {
+func ErasOf(bsYear int, ad time.Time, m panchanga.LunarMonth) Eras {
 	const kartika = 8
 	ns := ad.Year() - 880
 	if ad.Month() >= time.October && m.ID >= kartika && !(m.ID == kartika && m.Adhik) {
@@ -101,7 +101,7 @@ func (s *Service) day(ctx context.Context, ad time.Time, loc panchanga.Location,
 	}
 	out := Day{
 		BS: bsDate(bs), AD: p.Date, Status: status,
-		Eras: eras(bs.Year, ad, month), LunarMonth: month, Panchanga: p,
+		Eras: ErasOf(bs.Year, ad, month), LunarMonth: month, Panchanga: p,
 	}
 	if out.Festivals, err = scan.On(ctx, ad); err != nil {
 		return Day{}, err
