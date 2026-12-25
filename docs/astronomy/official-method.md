@@ -17,3 +17,6 @@ months. Verified years 2081-2083: 35 of 36. The exact rule is still unknown.
 The 2084-2090 projections match this only 54 of 84 months.
 
 Limits: one published year, from a third-party transcription.
+
+Implemented in `internal/modules/astronomy/suryasiddhanta` as profile
+`surya-siddhanta-bija-v1`. 2084-2100 are generated from it by `cmd/bsgen`.

@@ -61,19 +61,33 @@ type Day struct {
 	Moonrise    *time.Time          `json:"moonrise"`
 	Moonset     *time.Time          `json:"moonset"`
 	Elements    Elements            `json:"elements"`
+	Longitudes  Longitudes          `json:"longitudes_at_sunrise"` // of the method
+	Profile     string              `json:"-"`
 	AtSunrise   astronomy.Positions `json:"-"`
 }
 
 // Instant is the panchanga in force at one instant.
 type Instant struct {
-	Vara      Name
-	Elements  Elements
-	Positions astronomy.Positions
+	Vara       Name
+	Elements   Elements
+	Positions  astronomy.Positions
+	Longitudes Longitudes
+	Profile    string
 }
 
 type Service struct{ e engine }
 
-func NewService(a *astronomy.Service) *Service { return &Service{engine{a}} }
+// NewService uses the Surya method; see WithMethod.
+func NewService(a *astronomy.Service) *Service { return &Service{engine{a, Surya}} }
+
+// NextSankranti returns when the Sun next enters a rashi after an instant.
+func (s *Service) NextSankranti(after time.Time) (time.Time, error) {
+	if err := checkRange(after.UTC().Year()); err != nil {
+		return time.Time{}, err
+	}
+	sp, err := s.e.spanAt(sunRashiKind, after)
+	return sp.end, err
+}
 
 func checkRange(year int) error {
 	if year < astronomy.MinYear || year > astronomy.MaxYear {
@@ -118,6 +132,7 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 		AtSunrise: s.e.astro.AtJDE(astronomy.JDE(sunrise)),
 	}
 	out.NextSunrise = nextSunrise.In(loc.Zone)
+	out.Longitudes, out.Profile = s.e.at(astronomy.JDE(sunrise)), s.e.profile()
 	moonrise, moonset := s.e.events(start, start.AddDate(0, 0, 1), loc, true)
 	out.Moonrise, out.Moonset = inZone(moonrise, loc.Zone), inZone(moonset, loc.Zone)
 	out.Elements, err = s.Elements(ctx, sunrise, nextSunrise, loc.Zone)
@@ -141,9 +156,11 @@ func (s *Service) At(ctx context.Context, at time.Time, loc Location) (Instant, 
 	}
 	elements, err := s.Elements(ctx, at, at, loc.Zone)
 	return Instant{
-		Vara:      named(varaNames, int(day.Weekday())+1),
-		Elements:  elements,
-		Positions: s.e.astro.AtJDE(astronomy.JDE(at)),
+		Vara:       named(varaNames, int(day.Weekday())+1),
+		Elements:   elements,
+		Positions:  s.e.astro.AtJDE(astronomy.JDE(at)),
+		Longitudes: s.e.at(astronomy.JDE(at)),
+		Profile:    s.e.profile(),
 	}, err
 }
 

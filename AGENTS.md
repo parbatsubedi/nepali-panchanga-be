@@ -24,6 +24,10 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Tithi, nakshatra, yoga, karana, rashi, boundary solver | `internal/modules/panchanga/{elements,service,names}.go` | B2 |
 | Sunrise, sunset, moonrise, moonset | `internal/modules/panchanga/riseset.go` | B2 |
 | Day and instant endpoints | `internal/modules/panchanga/httpapi` | B2 |
+| Surya Siddhanta longitudes | `internal/modules/astronomy/suryasiddhanta` | B6 |
+| Method choice (surya default, drik) | `internal/modules/panchanga/method.go` | B6 |
+| Future BS years | `internal/modules/projection`, `cmd/bsgen` | B4 |
+| Docker | `Dockerfile`, `docker-compose.yml` | B0 |
 | Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
 | Patro day/month/year, eras, published 2083 data | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
@@ -37,6 +41,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Build: `make build`
 - Test: `make test`
 - Lint: `make lint`
+- Docker: `make up`, `make down`, `make logs`
 
 ## Conventions
 - API base path is `/api`, with no version prefix while the project is being built.

@@ -61,9 +61,14 @@ func Location(c *gin.Context) (panchanga.Location, LocationDTO, bool) {
 
 const BadLocation = "give lat, lon and tz (IANA zone name) together, or none"
 
-func meta(p astronomy.Positions, loc LocationDTO) map[string]any {
+// Method reads the optional method query parameter.
+func Method(c *gin.Context) panchanga.Method {
+	return panchanga.Method(c.DefaultQuery("method", string(panchanga.Surya)))
+}
+
+func meta(profile string, p astronomy.Positions, loc LocationDTO) map[string]any {
 	return map[string]any{
-		"profile": p.Profile, "engine_version": p.Engine, "ephemeris": p.Ephemeris, "location": loc,
+		"profile": profile, "degrees_profile": p.Profile, "engine_version": p.Engine, "ephemeris": p.Ephemeris, "location": loc,
 	}
 }
 
@@ -89,6 +94,8 @@ func degrees(p astronomy.Positions) degreesDTO {
 
 func Fail(c *gin.Context, err error) {
 	switch {
+	case errors.Is(err, panchanga.ErrMethod):
+		response.Fail(c, http.StatusBadRequest, "INVALID_METHOD", panchanga.ErrMethod.Error())
 	case errors.Is(err, panchanga.ErrLocation):
 		response.Fail(c, http.StatusBadRequest, "INVALID_LOCATION", panchanga.ErrLocation.Error())
 	case errors.Is(err, astronomy.ErrOutOfRange):
@@ -113,7 +120,12 @@ func (h *Handler) day(c *gin.Context) {
 			return
 		}
 	}
-	day, err := h.svc.Day(c.Request.Context(), date, loc)
+	svc, err := h.svc.WithMethod(Method(c))
+	if err != nil {
+		Fail(c, err)
+		return
+	}
+	day, err := svc.Day(c.Request.Context(), date, loc)
 	if err != nil {
 		Fail(c, err)
 		return
@@ -121,7 +133,7 @@ func (h *Handler) day(c *gin.Context) {
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
 		panchanga.Day
 		Degrees degreesDTO `json:"degrees_at_sunrise"`
-	}{day, degrees(day.AtSunrise)}, meta(day.AtSunrise, dto))
+	}{day, degrees(day.AtSunrise)}, meta(day.Profile, day.AtSunrise, dto))
 }
 
 func (h *Handler) at(c *gin.Context) {
@@ -138,15 +150,21 @@ func (h *Handler) at(c *gin.Context) {
 			return
 		}
 	}
-	in, err := h.svc.At(c.Request.Context(), at, loc)
+	svc, err := h.svc.WithMethod(Method(c))
+	if err != nil {
+		Fail(c, err)
+		return
+	}
+	in, err := svc.At(c.Request.Context(), at, loc)
 	if err != nil {
 		Fail(c, err)
 		return
 	}
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
-		Instant  time.Time          `json:"instant"`
-		Vara     panchanga.Name     `json:"vara"`
-		Elements panchanga.Elements `json:"elements"`
-		Degrees  degreesDTO         `json:"degrees"`
-	}{at.In(loc.Zone), in.Vara, in.Elements, degrees(in.Positions)}, meta(in.Positions, dto))
+		Longitudes panchanga.Longitudes `json:"longitudes"`
+		Instant    time.Time            `json:"instant"`
+		Vara       panchanga.Name       `json:"vara"`
+		Elements   panchanga.Elements   `json:"elements"`
+		Degrees    degreesDTO           `json:"degrees"`
+	}{in.Longitudes, at.In(loc.Zone), in.Vara, in.Elements, degrees(in.Positions)}, meta(in.Profile, in.Positions, dto))
 }

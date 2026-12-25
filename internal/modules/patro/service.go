@@ -68,6 +68,15 @@ func eras(bsYear int, ad time.Time, m panchanga.LunarMonth) Eras {
 	return Eras{Shaka: bsYear - 135, NepalSambat: ns}
 }
 
+// WithMethod returns the service using another calculation method.
+func (s *Service) WithMethod(m panchanga.Method) (*Service, error) {
+	p, err := s.panchanga.WithMethod(m)
+	if err != nil {
+		return nil, err
+	}
+	return &Service{s.cal, p, s.published}, nil
+}
+
 // Day returns the patro of an AD civil date.
 func (s *Service) Day(ctx context.Context, ad time.Time, loc panchanga.Location) (Day, error) {
 	bs, err := s.cal.FromAD(ad)
@@ -195,7 +204,6 @@ func (s *Service) Year(bsYear int) (Year, error) {
 // Profile identifies the methodology behind the calculated values.
 func Profile() map[string]string {
 	return map[string]string{
-		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
-		"dataset_version": calendar.DatasetVersion,
+		"engine_version": astronomy.EngineVersion, "dataset_version": calendar.DatasetVersion,
 	}
 }

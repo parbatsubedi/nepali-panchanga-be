@@ -3,11 +3,15 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -25,10 +29,38 @@ import (
 )
 
 func main() {
-	if err := run(); err != nil {
+	healthcheck := flag.Bool("healthcheck", false, "check the running server and exit")
+	flag.Parse()
+	start := run
+	if *healthcheck {
+		start = check
+	}
+	if err := start(); err != nil {
 		slog.Error("api stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+// check lets a container without a shell or curl report its own health.
+func check() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	_, port, err := net.SplitHostPort(cfg.Addr)
+	if err != nil {
+		return err
+	}
+	client := http.Client{Timeout: 3 * time.Second}
+	res, err := client.Get("http://" + net.JoinHostPort("127.0.0.1", port) + "/api/health")
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("health returned %s", res.Status)
+	}
+	return nil
 }
 
 func run() error {

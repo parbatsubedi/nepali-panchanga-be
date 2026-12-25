@@ -15,37 +15,29 @@ type kind struct {
 	span  float64 // degrees per division
 	count int     // divisions per circle
 	rate  float64 // mean degrees per day, used for the first guess
-	angle func(astronomy.Positions) float64
+	angle func(Longitudes) float64
 }
 
-func elongation(p astronomy.Positions) float64 {
-	return astronomy.Normalize(p.Moon.Tropical - p.Sun.Tropical)
-}
-
-func moonSidereal(p astronomy.Positions) float64 { return p.Moon.Sidereal }
-func sunSidereal(p astronomy.Positions) float64  { return p.Sun.Sidereal }
-
-func yogaAngle(p astronomy.Positions) float64 {
-	return astronomy.Normalize(p.Sun.Sidereal + p.Moon.Sidereal)
-}
+func elongation(l Longitudes) float64    { return astronomy.Normalize(l.Moon - l.Sun) }
+func moonLongitude(l Longitudes) float64 { return l.Moon }
+func sunLongitude(l Longitudes) float64  { return l.Sun }
+func yogaAngle(l Longitudes) float64     { return astronomy.Normalize(l.Sun + l.Moon) }
 
 var (
 	tithiKind     = kind{12, 30, 12.19, elongation}
 	karanaKind    = kind{6, 60, 12.19, elongation}
-	nakshatraKind = kind{360.0 / 27, 27, 13.18, moonSidereal}
-	padaKind      = kind{360.0 / 108, 108, 13.18, moonSidereal}
+	nakshatraKind = kind{360.0 / 27, 27, 13.18, moonLongitude}
+	padaKind      = kind{360.0 / 108, 108, 13.18, moonLongitude}
 	yogaKind      = kind{360.0 / 27, 27, 14.16, yogaAngle}
-	moonRashiKind = kind{30, 12, 13.18, moonSidereal}
-	sunRashiKind  = kind{30, 12, 0.9856, sunSidereal}
+	moonRashiKind = kind{30, 12, 13.18, moonLongitude}
+	sunRashiKind  = kind{30, 12, 0.9856, sunLongitude}
 )
 
 var errNoConvergence = errors.New("boundary solver did not converge")
 
-type engine struct{ astro *astronomy.Service }
-
 // index is the 0-based division in force at an instant.
 func (e engine) index(k kind, at time.Time) int {
-	i := int(k.angle(e.astro.AtJDE(astronomy.JDE(at))) / k.span)
+	i := int(k.angle(e.at(astronomy.JDE(at))) / k.span)
 	return min(i, k.count-1)
 }
 
@@ -54,7 +46,7 @@ func (e engine) index(k kind, at time.Time) int {
 func (e engine) boundary(k kind, near time.Time, target float64) (time.Time, error) {
 	// diff is how far the angle still has to go, in (-180, 180].
 	diff := func(jde float64) float64 {
-		return math.Remainder(target-k.angle(e.astro.AtJDE(jde)), 360)
+		return math.Remainder(target-k.angle(e.at(jde)), 360)
 	}
 	x0 := astronomy.JDE(near)
 	f0 := diff(x0)

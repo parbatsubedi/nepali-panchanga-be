@@ -13,7 +13,7 @@ import (
 )
 
 // DatasetVersion changes with any change to data/bs_years.csv.
-const DatasetVersion = "2026.12.0"
+const DatasetVersion = "2026.12.1"
 
 var (
 	ErrOutOfRange  = errors.New("date is outside the BS years in the dataset")

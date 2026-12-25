@@ -3,12 +3,13 @@
 ```sh
 make run     # listens on :8080
 make test
+make up      # Docker Compose, on 127.0.0.1:8080 (API_PORT to change)
 curl 'http://localhost:8080/api/astronomy/positions?at=2026-04-14T06:00:00%2B05:45'
 ```
 
 Environment: `HTTP_ADDR` (`:8080`), `APP_ENV`, `LOG_LEVEL`, `SHUTDOWN_TIMEOUT` (`10s`).
 
-## Calculation profile `drik-lahiri-v1`
+## Astronomy profile `drik-lahiri-v1`
 - Sun: full VSOP87D, FK5 correction, nutation, aberration.
 - Moon: Meeus chapter 47 (truncated ELP-2000/82) plus nutation.
 - Geocentric apparent longitudes; mean Lahiri ayanamsa.
@@ -29,12 +30,15 @@ optionally with `lat`, `lon`, `tz`. Dates are AD until the BS calendar (B4).
 - `GET /api/patro/month?year=2083&month=1`
 - `GET /api/patro/year?year=2083`
 
-BS years 1975-2090; 2084 on are provisional. Events, muhurta and the printed
+BS years 1975-2100. 2084 on are calculated by `go run ./cmd/bsgen`, not
+published, and marked provisional. Events, muhurta and the printed
 panchanga exist for 2083 only, credit मिति (Yarsa Himalaya), CC BY 4.0.
 
-**Calculated and published panchanga differ.** For 2083 at Kathmandu the udaya
-tithi agrees on 331 of 365 days, and tithi end times differ by -5.8 to +7.5 h.
-Show `published` where it exists. The cause is not yet confirmed (B6).
+## Calculation methods
+`method=surya` (default) is Surya Siddhanta with bija: tithi, nakshatra, yoga,
+karana, rashi and lunar month. It reproduces the published 2083 tithi. `method=drik`
+uses modern apparent positions. Sunrise, sunset, moonrise and `degrees` are
+always drik. See `docs/astronomy/official-method.md`.
 
 ## Limitations
 - Not verified against any official Nepali Panchanga.

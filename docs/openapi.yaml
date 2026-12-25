@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: PatroSetu API
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: /api
 paths:
@@ -46,6 +46,7 @@ paths:
         - { $ref: "#/components/parameters/lat" }
         - { $ref: "#/components/parameters/lon" }
         - { $ref: "#/components/parameters/tz" }
+        - { $ref: "#/components/parameters/method" }
       responses:
         "200":
           description: >
@@ -78,6 +79,7 @@ paths:
         - { $ref: "#/components/parameters/lat" }
         - { $ref: "#/components/parameters/lon" }
         - { $ref: "#/components/parameters/tz" }
+        - { $ref: "#/components/parameters/method" }
       responses:
         "200":
           description: data has instant, vara (changes at sunrise), elements and degrees
@@ -112,6 +114,7 @@ paths:
         - { $ref: "#/components/parameters/lat" }
         - { $ref: "#/components/parameters/lon" }
         - { $ref: "#/components/parameters/tz" }
+        - { $ref: "#/components/parameters/method" }
       responses:
         "200":
           description: >
@@ -128,17 +131,19 @@ paths:
         - { $ref: "#/components/parameters/lat" }
         - { $ref: "#/components/parameters/lon" }
         - { $ref: "#/components/parameters/tz" }
+        - { $ref: "#/components/parameters/method" }
       responses:
         "200": { description: "data: month summary with days, each as /patro/day" }
   /patro/year:
     get:
       summary: Month layout of a BS year with its published events
       parameters:
-        - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2090 } }
+        - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2100 } }
       responses:
         "200": { description: "data: status, source, days, shaka_samvat, months, events, dataset_version" }
 components:
   parameters:
+    method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set and degrees are always drik" }
     ad: { name: ad, in: query, schema: { type: string, format: date } }
     bs: { name: bs, in: query, schema: { type: string }, description: "BS date YYYY-MM-DD" }
     lat: { name: lat, in: query, schema: { type: number, minimum: -65, maximum: 65 }, description: "Give lat, lon and tz together; default Kathmandu" }

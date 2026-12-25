@@ -108,7 +108,16 @@ func TestRiseSetAgainstHorizons(t *testing.T) {
 
 // Every transition: just before, at, and just after each boundary.
 func TestTransitions(t *testing.T) {
-	s := newService(t)
+	for _, method := range []panchanga.Method{panchanga.Surya, panchanga.Drik} {
+		t.Run(string(method), func(t *testing.T) { transitions(t, method) })
+	}
+}
+
+func transitions(t *testing.T, method panchanga.Method) {
+	s, err := newService(t).WithMethod(method)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx := context.Background()
 	start := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
 	for name, c := range map[string]struct {
@@ -231,5 +240,11 @@ func TestVaraAtSunrise(t *testing.T) {
 		if err != nil || in.Vara.EN != want {
 			t.Errorf("%02d:00 vara = %s, %v; want %s", hour, in.Vara.EN, err, want)
 		}
+	}
+}
+
+func TestMethod(t *testing.T) {
+	if _, err := newService(t).WithMethod("vedic"); !errors.Is(err, panchanga.ErrMethod) {
+		t.Errorf("err = %v", err)
 	}
 }

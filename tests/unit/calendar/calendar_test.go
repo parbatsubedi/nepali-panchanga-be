@@ -38,7 +38,7 @@ func TestKnownDates(t *testing.T) {
 func TestEveryDayRoundTrips(t *testing.T) {
 	c := load(t)
 	first, last := c.Range()
-	if first != 1975 || last != 2090 {
+	if first != 1975 || last != 2100 {
 		t.Fatalf("range %d-%d", first, last)
 	}
 	y, _ := c.Year(first)
@@ -77,7 +77,7 @@ func TestInvalid(t *testing.T) {
 	}
 	for d, want := range map[calendar.Date]error{
 		{Year: 2083, Month: 0, Day: 1}: calendar.ErrInvalidDate, {Year: 2083, Month: 13, Day: 1}: calendar.ErrInvalidDate, {Year: 2083, Month: 1, Day: 0}: calendar.ErrInvalidDate,
-		{Year: 2083, Month: 1, Day: 32}: calendar.ErrInvalidDate, {Year: 1974, Month: 1, Day: 1}: calendar.ErrOutOfRange, {Year: 2091, Month: 1, Day: 1}: calendar.ErrOutOfRange,
+		{Year: 2083, Month: 1, Day: 32}: calendar.ErrInvalidDate, {Year: 1974, Month: 1, Day: 1}: calendar.ErrOutOfRange, {Year: 2101, Month: 1, Day: 1}: calendar.ErrOutOfRange,
 	} {
 		if _, err := c.ToAD(d); !errors.Is(err, want) {
 			t.Errorf("%s: %v, want %v", d, err, want)
@@ -87,7 +87,7 @@ func TestInvalid(t *testing.T) {
 
 func TestStatus(t *testing.T) {
 	c := load(t)
-	for year, want := range map[int]string{2004: "disputed", 2083: "verified", 2084: "provisional", 2090: "provisional"} {
+	for year, want := range map[int]string{2004: "disputed", 2083: "verified", 2084: "provisional", 2100: "provisional"} {
 		if y, _ := c.Year(year); y.Status != want {
 			t.Errorf("%d: %s, want %s", year, y.Status, want)
 		}

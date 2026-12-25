@@ -11,4 +11,13 @@ lint:
 	go vet ./...
 	test -z "$$(gofmt -l .)"
 
-.PHONY: run build test lint
+up:
+	docker compose up -d --build --wait
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f api
+
+.PHONY: run build test lint up down logs

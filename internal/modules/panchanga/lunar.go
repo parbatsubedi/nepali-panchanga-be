@@ -27,7 +27,7 @@ func (s *Service) LunarMonth(at time.Time, zone *time.Location) (LunarMonth, err
 		return LunarMonth{}, err
 	}
 	day := func(d float64) time.Duration { return time.Duration(d * 24 * float64(time.Hour)) }
-	e := elongation(s.e.astro.AtJDE(astronomy.JDE(at)))
+	e := elongation(s.e.at(astronomy.JDE(at)))
 	start, err := s.e.boundary(tithiKind, at.Add(-day(e/tithiKind.rate)), 0)
 	if err != nil {
 		return LunarMonth{}, err

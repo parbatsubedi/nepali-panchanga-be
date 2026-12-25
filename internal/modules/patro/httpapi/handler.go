@@ -115,12 +115,17 @@ func (h *Handler) day(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	day, err := h.svc.Day(c.Request.Context(), ad, loc)
+	svc, err := h.svc.WithMethod(panchangaapi.Method(c))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	response.OK(c, http.StatusOK, "Calculation successful", day, meta(map[string]any{"location": dto}))
+	day, err := svc.Day(c.Request.Context(), ad, loc)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, http.StatusOK, "Calculation successful", day, meta(map[string]any{"location": dto, "profile": day.Panchanga.Profile}))
 }
 
 func query(c *gin.Context, name string) (int, bool) {
@@ -145,12 +150,18 @@ func (h *Handler) month(c *gin.Context) {
 	if !ok {
 		return
 	}
-	month, err := h.svc.Month(c.Request.Context(), y, m, loc)
+	svc, err := h.svc.WithMethod(panchangaapi.Method(c))
 	if err != nil {
 		fail(c, err)
 		return
 	}
-	response.OK(c, http.StatusOK, "Calculation successful", month, meta(map[string]any{"location": dto}))
+	month, err := svc.Month(c.Request.Context(), y, m, loc)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	response.OK(c, http.StatusOK, "Calculation successful", month,
+		meta(map[string]any{"location": dto, "profile": month.Days[0].Panchanga.Profile}))
 }
 
 func (h *Handler) year(c *gin.Context) {

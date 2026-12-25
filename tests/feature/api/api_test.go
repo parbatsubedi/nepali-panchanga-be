@@ -71,6 +71,12 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/api/patro/month?year=2083", 400, "INVALID_DATE"},
 		{"GET", "/api/patro/year?year=2084", 200, `"calendar_status":"provisional"`},
 		{"GET", "/api/patro/year?year=2200", 400, "DATE_OUT_OF_RANGE"},
+		{"GET", "/api/panchanga/day?date=2026-04-14", 200, `"profile":"surya-siddhanta-bija-v1"`},
+		{"GET", "/api/panchanga/day?date=2026-04-14&method=drik", 200, `"profile":"drik-lahiri-v1"`},
+		{"GET", "/api/patro/day?bs=2083-01-01&method=drik", 200, `"profile":"drik-lahiri-v1"`},
+		{"GET", "/api/patro/month?year=2090&month=1", 200, `"calendar_status":"provisional"`},
+		{"GET", "/api/panchanga/at?method=vedic", 400, "INVALID_METHOD"},
+		{"GET", "/api/patro/day?method=vedic", 400, "INVALID_METHOD"},
 		{"GET", "/nope", 404, "NOT_FOUND"},
 		{"POST", "/api/health", 405, "METHOD_NOT_ALLOWED"},
 	} {

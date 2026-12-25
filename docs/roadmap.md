@@ -1,7 +1,8 @@
 # Backend roadmap
 
 Backend first. Frontend work starts after B5. Each phase ends runnable and tested.
-Status: B0, B1, B2, B4, B5 done. B3 (graha) not started. B4 data is a versioned
+Status: B0, B1, B2, B4, B5 done. B3 (graha) not started. B6 started: the traditional
+method is the default. B4 data is a versioned
 file built into the binary; PostgreSQL waits until runtime corrections are needed.
 
 ## B0: Skeleton
