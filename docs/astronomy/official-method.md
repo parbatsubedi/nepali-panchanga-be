@@ -20,3 +20,9 @@ Limits: one published year, from a third-party transcription.
 
 Implemented in `internal/modules/astronomy/suryasiddhanta` as profile
 `surya-siddhanta-bija-v1`. 2084-2100 are generated from it by `cmd/bsgen`.
+
+## Cross-check with Hamro Patro (2026-12-25, read in a browser, nothing imported)
+- Udaya tithi on 122 days sampled from 2080-01, 2081-06, 2082-07 and 2083-09:
+  Surya Siddhanta 122 of 122, drik 106 of 122.
+- Its month lengths for 2084, 2085, 2086 and 2090 are the nepali-datetime
+  projection, not ours, and it showed no tithi for 2078-04, 2084-01 or 2085-06.
