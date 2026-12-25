@@ -13,7 +13,7 @@ Kundali, bookings, payments) has not been started.
 | 3. Tithi and calendar validation | Partly | Astronomy checked; no official patro compared |
 | 4. Nakshatra, yoga, karana, rashi, vara, sunrise, sunset | Built | Traditional values unchecked |
 | 5. Observances | Partly | Muhurta and most brata; review by a pandit |
-| 6. Patro website | Mostly built | Choosing location or method, English, sitemap |
+| 6. Patro website | Mostly built | Choosing method, English, sitemap (city choice added) |
 | 7. Platform | Not started | Users, documents, Kundali, pandit and puja booking, samagri, payments, notifications |
 
 Before launch, also not started: caching, rate limiting, metrics, Nginx. A database is not set up;
