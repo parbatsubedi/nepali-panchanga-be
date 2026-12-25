@@ -94,13 +94,14 @@ func (h *Handler) convert(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	status, source, note := year.Info(bs.Month)
 	n := calendar.MonthNames[bs.Month-1]
 	response.OK(c, http.StatusOK, "Conversion successful", gin.H{
 		"ad":      ad.Format(time.DateOnly),
 		"bs":      patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
 		"weekday": int(ad.Weekday()),
 	}, map[string]any{
-		"calendar_status": year.Status, "source": year.Source, "note": year.Note,
+		"calendar_status": status, "source": source, "note": note,
 		"calendar_rule_version":   engine.RuleVersion,
 		"boundary_margin_minutes": year.Margin[bs.Month-1],
 	})

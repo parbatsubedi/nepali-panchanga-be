@@ -5,6 +5,7 @@ package calendar
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -12,8 +13,8 @@ import (
 	"nepali-panchanga-be/internal/engine"
 )
 
-// Every value is calculated and unconfirmed by a primary publication, so every
-// year is provisional.
+// Calculated values are provisional until an approved patro confirms them
+// (see verified.go).
 const (
 	Status = "provisional"
 	Source = "engine"
@@ -53,13 +54,14 @@ func Parse(s string) (Date, error) {
 
 // Year is one BS year.
 type Year struct {
-	Year   int
-	Start  time.Time // AD date of 1 Baisakh, at 00:00 UTC
-	Months [12]int   // days in each month
-	Margin [12]int   // minutes between each month's sankranti and its boundary
-	Status string
-	Source string
-	Note   string
+	Year    int
+	Start   time.Time  // AD date of 1 Baisakh, at 00:00 UTC
+	Months  [12]int    // days in each month
+	Margin  [12]int    // minutes between each month's sankranti and its boundary
+	Sources [12]string // publication confirming each month start, else empty
+	Status  string
+	Source  string
+	Note    string
 }
 
 func (y Year) Days() int {
@@ -89,17 +91,22 @@ var MonthNames = [12][2]string{
 // Calendar is immutable after New and safe for concurrent use.
 type Calendar struct{ years []Year }
 
-// New calculates every supported year; it takes a few milliseconds.
+// New calculates every supported year and applies the verified month starts.
 func New() (*Calendar, error) {
+	return NewWith(strings.NewReader(verified))
+}
+
+// NewWith is New with another list of verified month starts.
+func NewWith(r io.Reader) (*Calendar, error) {
 	years, err := engine.Years(engine.MinYear, engine.MaxYear)
 	if err != nil {
 		return nil, err
 	}
-	c := &Calendar{}
-	for _, y := range years {
-		c.years = append(c.years, Year{y.Year, y.Start, y.Months, y.Margin, Status, Source, Note})
+	out, err := apply(years, r)
+	if err != nil {
+		return nil, err
 	}
-	return c, nil
+	return &Calendar{out}, nil
 }
 
 // Range returns the first and last BS years.

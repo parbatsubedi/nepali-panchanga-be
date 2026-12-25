@@ -36,6 +36,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Patro day/month/year, eras | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
 | AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |
+| Verified month starts (override the engine) | `internal/modules/calendar/{verified.go,data/verified.csv}` | B4 |
 | Location | `internal/modules/location` | B5 |
 
 ## Commands

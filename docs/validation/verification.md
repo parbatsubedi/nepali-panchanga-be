@@ -9,6 +9,10 @@ To verify, type the month starts from a printed, approved calendar into a CSV an
 go run ./cmd/bsverify printed.csv     # lines: bs_year,bs_month,ad_date
 ```
 
+To publish verified months, add them to `internal/modules/calendar/data/verified.csv` and rebuild.
+Their dates are then served as `verified` with that source; a year is verified only when all its
+months and the next Baisakh are.
+
 Record for each file: publisher, title, year, page, who typed it and when. Look first at months whose
 `boundary_margin_minutes` is small: there a small error moves the month by a day.
 

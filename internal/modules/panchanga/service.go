@@ -199,6 +199,11 @@ func (s *Service) Elements(ctx context.Context, from, to time.Time, zone *time.L
 		if err != nil {
 			return Elements{}, err
 		}
+		if item.dst == &out.Tithi && s.e.method == Surya {
+			if err := s.modernTimes(tithiKind, spans); err != nil {
+				return Elements{}, err
+			}
+		}
 		for _, sp := range spans {
 			el := item.label(sp.index)
 			el.Start, el.End = sp.start.In(zone), sp.end.In(zone)

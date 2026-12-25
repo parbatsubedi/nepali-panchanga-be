@@ -31,8 +31,8 @@ optionally with `lat`, `lon`, `tz`. Dates are AD until the BS calendar (B4).
 - `GET /api/patro/year?year=2083`
 
 BS years 1975-2100 are calculated by `internal/engine` (Surya Siddhanta sankranti and a civil
-month-start rule, `docs/mathematics/bs-conversion.md`). All are provisional: none has been verified
-against an official calendar. Published events, holidays and muhurta are not included.
+month-start rule, `docs/mathematics/bs-conversion.md`). Dates are provisional until a month start from
+an approved patro is added to `internal/modules/calendar/data/verified.csv`; none has been yet. Published events, holidays and muhurta are not included.
 
 ## Festivals
 `festivals` is calculated from rules for every year. Rules are reckoned at Kathmandu with the Surya
@@ -41,7 +41,8 @@ method and do not say which days are government holidays. Fixed-date observances
 
 ## Calculation methods
 `method=surya` (default) is Surya Siddhanta with bija: tithi, nakshatra, yoga,
-karana, rashi and lunar month. `method=drik`
+karana, rashi and lunar month. Tithi names are traditional but their start and end times are
+drik, so on a few days (18 in 2083) the sunrise tithi is shown as already ended. `method=drik`
 uses modern apparent positions. Sunrise, sunset, moonrise and `degrees` are
 always drik.
 

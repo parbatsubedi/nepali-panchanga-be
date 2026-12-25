@@ -8,7 +8,8 @@ import (
 )
 
 // Method selects how tithi, nakshatra, yoga, karana, rashi and lunar month are
-// calculated. Rise, set and the astronomical degrees are always drik.
+// calculated. Rise, set, the astronomical degrees and tithi start and end times
+// are always drik.
 type Method string
 
 const (
@@ -54,4 +55,23 @@ func (s *Service) WithMethod(m Method) (*Service, error) {
 		return nil, ErrMethod
 	}
 	return &Service{engine{s.e.astro, m}}, nil
+}
+
+// modernTimes keeps which divisions the method found and replaces their start
+// and end with the drik ones. A traditional tithi name can therefore be listed
+// on a day whose modern times fall just outside it.
+func (s *Service) modernTimes(k kind, spans []span) error {
+	drik := engine{s.e.astro, Drik}
+	for i, sp := range spans {
+		start, err := drik.boundary(k, sp.start, float64(sp.index)*k.span)
+		if err != nil {
+			return err
+		}
+		end, err := drik.boundary(k, sp.end, float64((sp.index+1)%k.count)*k.span)
+		if err != nil {
+			return err
+		}
+		spans[i].start, spans[i].end = start, end
+	}
+	return nil
 }

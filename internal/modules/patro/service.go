@@ -90,6 +90,7 @@ func (s *Service) day(ctx context.Context, ad time.Time, loc panchanga.Location,
 	if err != nil {
 		return Day{}, err
 	}
+	status, _, _ := year.Info(bs.Month)
 	p, err := s.panchanga.Day(ctx, ad, loc)
 	if err != nil {
 		return Day{}, err
@@ -99,7 +100,7 @@ func (s *Service) day(ctx context.Context, ad time.Time, loc panchanga.Location,
 		return Day{}, err
 	}
 	out := Day{
-		BS: bsDate(bs), AD: p.Date, Status: year.Status,
+		BS: bsDate(bs), AD: p.Date, Status: status,
 		Eras: eras(bs.Year, ad, month), LunarMonth: month, Panchanga: p,
 	}
 	if out.Festivals, err = scan.On(ctx, ad); err != nil {
@@ -123,10 +124,11 @@ type Month struct {
 
 func month(y calendar.Year, m int) Month {
 	start, n := y.MonthStart(m), y.Months[m-1]
+	status, _, _ := y.Info(m)
 	return Month{
 		Year: y.Year, Month: m,
 		Name: calendar.MonthNames[m-1][0], NameNE: calendar.MonthNames[m-1][1],
-		Status: y.Status, Length: n,
+		Status: status, Length: n,
 		StartAD:   start.Format(time.DateOnly),
 		EndAD:     start.AddDate(0, 0, n-1).Format(time.DateOnly),
 		FirstVara: int(start.Weekday()),

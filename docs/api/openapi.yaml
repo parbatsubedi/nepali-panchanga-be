@@ -142,7 +142,7 @@ paths:
         "200": { description: "data: status, source, days, shaka_samvat, months, festivals (with date and ad), calendar_rule_version" }
 components:
   parameters:
-    method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set and degrees are always drik" }
+    method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set, degrees and tithi start and end times are always drik" }
     ad: { name: ad, in: query, schema: { type: string, format: date } }
     bs: { name: bs, in: query, schema: { type: string }, description: "BS date YYYY-MM-DD" }
     lat: { name: lat, in: query, schema: { type: number, minimum: -65, maximum: 65 }, description: "Give lat, lon and tz together; default Kathmandu" }

@@ -2,6 +2,7 @@ package calendar_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -91,6 +92,42 @@ func TestStatus(t *testing.T) {
 	for _, year := range []int{1975, 2083, 2100} {
 		if y, _ := c.Year(year); y.Status != "provisional" {
 			t.Errorf("%d: %s", year, y.Status)
+		}
+	}
+}
+
+// A verified month start moves the boundary, and only the dates it covers
+// become verified.
+func TestVerifiedMonthStart(t *testing.T) {
+	base := load(t)
+	before, _ := base.Year(2083)
+	moved := before.MonthStart(2).AddDate(0, 0, 1)
+	c, err := calendar.NewWith(strings.NewReader("2083,2," + moved.Format(time.DateOnly) + ",Test patro p. 1\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, _ := c.Year(2083)
+	if !y.MonthStart(2).Equal(moved) || y.Months[0] != before.Months[0]+1 || y.Months[1] != before.Months[1]-1 {
+		t.Errorf("boundary not moved: %v", y.Months)
+	}
+	if status, source, _ := y.Info(2); status != calendar.StatusVerified || source != "Test patro p. 1" {
+		t.Errorf("month 2: %s %q", status, source)
+	}
+	if status, _, _ := y.Info(1); status != calendar.Status {
+		t.Errorf("month 1: %s", status)
+	}
+	if y.Status != calendar.Status {
+		t.Errorf("year: %s", y.Status)
+	}
+}
+
+func TestVerifiedRejectsBadRows(t *testing.T) {
+	for _, row := range []string{
+		"2083,13,2026-05-15,x", "2083,2,2026-05-15,", "2083,2,2026-07-15,x",
+		"2083,2,2026-05-15,x\n2083,2,2026-05-15,x",
+	} {
+		if _, err := calendar.NewWith(strings.NewReader(row)); err == nil {
+			t.Errorf("accepted %q", row)
 		}
 	}
 }

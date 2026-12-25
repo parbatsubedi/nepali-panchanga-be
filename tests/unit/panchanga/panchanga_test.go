@@ -134,6 +134,10 @@ func transitions(t *testing.T, method panchanga.Method) {
 		"sun rashi":  {func(e panchanga.Elements) []panchanga.Element { return e.SunRashi }, 12, 370},
 	} {
 		t.Run(name, func(t *testing.T) {
+			// Surya tithi names carry drik times, checked in TestTithiTimesAreModern.
+			if method == panchanga.Surya && name == "tithi" {
+				t.Skip()
+			}
 			t.Parallel()
 			all, err := s.Elements(ctx, start, start.AddDate(0, 0, c.days), npt)
 			if err != nil {
@@ -200,9 +204,13 @@ func TestNames(t *testing.T) {
 }
 
 func TestDay(t *testing.T) {
-	s := newService(t)
+	s, err := newService(t).WithMethod(panchanga.Drik)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ctx := context.Background()
-	// A whole year: udaya entries cover sunrise and the lists join up.
+	// A whole year: udaya entries cover sunrise. Only drik promises this; surya
+	// tithi names carry drik times (TestTithiTimesAreModern).
 	for d := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC); d.Year() == 2026; d = d.AddDate(0, 0, 1) {
 		day, err := s.Day(ctx, d, kathmandu)
 		if err != nil {
@@ -246,5 +254,33 @@ func TestVaraAtSunrise(t *testing.T) {
 func TestMethod(t *testing.T) {
 	if _, err := newService(t).WithMethod("vedic"); !errors.Is(err, panchanga.ErrMethod) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+// The default method names tithis traditionally and times them with drik.
+func TestTithiTimesAreModern(t *testing.T) {
+	surya := newService(t)
+	drik, err := surya.WithMethod(panchanga.Drik)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	from, to := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 4, 5, 0, 0, 0, 0, time.UTC)
+	a, err := surya.Elements(ctx, from, to, npt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := drik.Elements(ctx, from.AddDate(0, 0, -2), to.AddDate(0, 0, 2), npt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ends := map[time.Time]int{}
+	for _, el := range b.Tithi {
+		ends[el.End] = el.ID
+	}
+	for _, el := range a.Tithi {
+		if ends[el.End] != el.ID {
+			t.Errorf("tithi %d ends %s, not a drik end of it", el.ID, el.End)
+		}
 	}
 }

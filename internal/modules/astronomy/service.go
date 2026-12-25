@@ -7,7 +7,7 @@ import (
 
 const (
 	// EngineVersion changes whenever calculated values can change.
-	EngineVersion = "0.3.0"
+	EngineVersion = "0.4.0"
 	// ProfileID names an immutable methodology: apparent geocentric
 	// longitudes, mean Lahiri ayanamsa, Espenak-Meeus delta T, and rise/set of
 	// the upper limb at a sea-level horizon with 34' refraction.
