@@ -24,7 +24,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Graha degrees | `internal/modules/astronomy` | B3 |
 | Shared element types and boundary solver | `internal/modules/element` | B2 |
 | Tithi / nakshatra and pada / yoga / karana / rashi | `internal/modules/{tithi,nakshatra,yoga,karana,rashi}` | B2 |
-| Day composition, vara, method, lunar month | `internal/modules/panchanga/{service,method,lunar,names}.go` | B2 |
+| Day composition, vara, method, lunar month | `internal/modules/panchanga/{service,method,names}.go` | B2 |
 | Sunrise, sunset, moonrise, moonset | `internal/modules/panchanga/riseset.go` | B2 |
 | Day and instant endpoints | `internal/modules/panchanga/httpapi` | B2 |
 | Surya Siddhanta longitudes | `internal/modules/astronomy/suryasiddhanta` | B6 |
@@ -35,7 +35,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Research check of the ELP Moon theory (data kept outside the repo) | `cmd/elpcheck` | B6 |
 | Docker | `Dockerfile`, `docker-compose.yml` | B0 |
 | Festival rules and dates | `internal/modules/festivals` (lunar rules in `rules.go`, fixed BS dates in `data/fixed_dates.csv`) | B8 |
-| Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
+| Lunar month (adhik/kshaya) | `internal/modules/lunarmonth` | B4 |
 | Patro day/month/year, eras | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
 | AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |
