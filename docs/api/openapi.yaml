@@ -74,14 +74,14 @@ paths:
         "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
   /graha:
     get:
-      summary: Sun, Moon, Rahu, Ketu and lagna at an instant (modern; no planets yet)
+      summary: Sun, Moon, Rahu, Ketu and lagna at an instant and the five planets (modern astronomy, mean node)
       parameters:
         - { name: at, in: query, schema: { type: string, format: date-time }, description: RFC 3339, default now }
         - { name: lat, in: query, schema: { type: number }, description: with lon and tz, or none for Kathmandu }
         - { name: lon, in: query, schema: { type: number } }
         - { name: tz, in: query, schema: { type: string } }
       responses:
-        "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, retrograde)" }
+        "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
         "400": { description: bad instant, location or year }
   /panchanga/at:
     get:

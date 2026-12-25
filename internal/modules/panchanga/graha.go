@@ -24,6 +24,6 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 	return Sky{
 		Instant: at.In(loc.Zone),
 		Lagna:   graha.Lagna(p, loc.Latitude, loc.Longitude),
-		Grahas:  graha.Positions(p),
+		Grahas:  graha.Positions(p.JulianTT, s.e.astro.AtJDE),
 	}, nil
 }

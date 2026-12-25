@@ -132,7 +132,7 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 	}
 	out.NextSunrise = nextSunrise.In(loc.Zone)
 	out.Degrees = DegreesOf(out.AtSunrise)
-	out.Grahas = graha.Positions(out.AtSunrise)
+	out.Grahas = graha.Positions(astronomy.JDE(sunrise), s.e.astro.AtJDE)
 	if out.TithiTimeline, err = s.tithiTimeline(sunrise, nextSunrise, loc.Zone); err != nil {
 		return Day{}, err
 	}

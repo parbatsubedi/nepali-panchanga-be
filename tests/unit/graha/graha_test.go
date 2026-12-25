@@ -53,7 +53,7 @@ func TestDay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		sun, rahu, ketu := sky.Grahas[0], sky.Grahas[2], sky.Grahas[3]
+		sun, rahu, ketu := sky.Grahas[0], sky.Grahas[7], sky.Grahas[8]
 		if d := apart(sky.Lagna.Longitude, sun.Longitude); d > 1.5 {
 			t.Errorf("%s: lagna %v from the Sun", day.Date, d)
 		}

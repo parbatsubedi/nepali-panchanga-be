@@ -1,11 +1,12 @@
-// Package graha places the grahas and the lagna in the sidereal zodiac, by
-// modern astronomy. The five planets (Mars to Saturn) are not calculated yet.
+// Package graha places the nine grahas and the lagna in the sidereal zodiac, by
+// modern astronomy.
 package graha
 
 import (
 	"math"
 
 	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/vsop87"
 	"nepali-panchanga-be/internal/modules/element"
 	"nepali-panchanga-be/internal/modules/nakshatra"
 	"nepali-panchanga-be/internal/modules/rashi"
@@ -24,11 +25,16 @@ type Point struct {
 type Graha struct {
 	element.Name
 	Point
-	Retrograde bool `json:"retrograde"`
+	Speed      float64 `json:"speed"` // degrees a day
+	Retrograde bool    `json:"retrograde"`
 }
 
-// Rahu is the mean node, so it and Ketu always move backwards.
-var names = []element.Pair{{"Surya", "सूर्य"}, {"Chandra", "चन्द्र"}, {"Rahu", "राहु"}, {"Ketu", "केतु"}}
+var names = []element.Pair{
+	{"Surya", "सूर्य"}, {"Chandra", "चन्द्र"}, {"Mangala", "मंगल"}, {"Budha", "बुध"}, {"Guru", "बृहस्पति"},
+	{"Shukra", "शुक्र"}, {"Shani", "शनि"}, {"Rahu", "राहु"}, {"Ketu", "केतु"},
+}
+
+var planets = []vsop87.Planet{vsop87.Mars, vsop87.Mercury, vsop87.Jupiter, vsop87.Venus, vsop87.Saturn}
 
 func point(longitude float64) Point {
 	l := astronomy.Normalize(math.Round(longitude*1e6) / 1e6)
@@ -52,12 +58,24 @@ func MeanNode(jdTT float64) float64 {
 	return astronomy.Normalize(125.04455501 + arcseconds/3600)
 }
 
-// Positions returns the grahas for calculated Sun and Moon degrees.
-func Positions(p astronomy.Positions) []Graha {
+// longitudes are sidereal, in the order of names. Rahu is the mean node.
+func longitudes(p astronomy.Positions) []float64 {
+	out := []float64{p.Sun.Sidereal, p.Moon.Sidereal}
+	for _, planet := range planets {
+		out = append(out, vsop87.Longitude(planet, p.JulianTT)-p.Ayanamsa)
+	}
 	rahu := MeanNode(p.JulianTT) - p.Ayanamsa
+	return append(out, rahu, rahu+180)
+}
+
+// Positions returns the grahas at a Julian day in Terrestrial Time. at gives the
+// Sun and Moon; speed is the change over the day centred on the instant.
+func Positions(jde float64, at func(float64) astronomy.Positions) []Graha {
+	before, now, after := longitudes(at(jde-0.5)), longitudes(at(jde)), longitudes(at(jde+0.5))
 	out := make([]Graha, len(names))
-	for i, longitude := range []float64{p.Sun.Sidereal, p.Moon.Sidereal, rahu, rahu + 180} {
-		out[i] = Graha{Name: element.Named(names, i+1), Point: point(longitude), Retrograde: i >= 2}
+	for i := range out {
+		speed := math.Round(math.Remainder(after[i]-before[i], 360)*1e6) / 1e6
+		out[i] = Graha{Name: element.Named(names, i+1), Point: point(now[i]), Speed: speed, Retrograde: speed < 0}
 	}
 	return out
 }
