@@ -7,7 +7,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - `internal/modules/<feature>`: controller, service, repository, domain
 - `internal/platform`: config, database, cache, logger, middleware, lifecycle, errors
 - `tests/unit/<module>`: one package alone; `tests/feature/<area>`: across modules or HTTP
-- `tests/testdata/<module>`: fixtures; `migrations/`, `docs/`
+- `tests/testdata/<module>`: fixtures; `migrations/`, `docs/` (index: `docs/README.md`)
 
 ## Feature → File Map
 | Feature | Path | Phase |
@@ -19,7 +19,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Ephemeris (VSOP87D + Meeus) | `internal/modules/astronomy/meeus` | B1 |
 | Positions endpoint | `internal/modules/astronomy/httpapi` | B1 |
 | JPL fixtures | `tests/testdata` | B1 |
-| API contract | `docs/openapi.yaml` | B1 |
+| API contract | `docs/api/openapi.yaml` | B1 |
 | Graha degrees | `internal/modules/astronomy` | B3 |
 | Tithi, nakshatra, yoga, karana, rashi, boundary solver | `internal/modules/panchanga/{elements,service,names}.go` | B2 |
 | Sunrise, sunset, moonrise, moonset | `internal/modules/panchanga/riseset.go` | B2 |
@@ -32,7 +32,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
 | Patro day/month/year, eras, published 2083 data | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
-| BS data source research | `docs/calendar/sources.md` | B4 |
+| BS data source research | `docs/research/bs-data-sources.md` | B4 |
 | BS dataset and AD↔BS conversion | `internal/modules/calendar` | B4 |
 | Location | `internal/modules/location` | B5 |
 

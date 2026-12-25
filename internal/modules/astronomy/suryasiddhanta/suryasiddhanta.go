@@ -1,6 +1,6 @@
 // Package suryasiddhanta computes the true sidereal longitudes of the Sun and
 // Moon by the traditional Surya Siddhanta with the bija correction. It is pure
-// domain code. See docs/astronomy/official-method.md for how it was chosen.
+// domain code. See docs/validation/method-comparison.md for how it was chosen.
 package suryasiddhanta
 
 import "math"

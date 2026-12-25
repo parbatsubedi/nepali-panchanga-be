@@ -46,7 +46,7 @@ adjusted on them). Fixed-date observances are rows in
 `method=surya` (default) is Surya Siddhanta with bija: tithi, nakshatra, yoga,
 karana, rashi and lunar month. It reproduces the published 2083 tithi. `method=drik`
 uses modern apparent positions. Sunrise, sunset, moonrise and `degrees` are
-always drik. See `docs/astronomy/official-method.md`.
+always drik. See `docs/validation/method-comparison.md`.
 
 ## Limitations
 - Not verified against any official Nepali Panchanga.

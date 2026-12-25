@@ -2,7 +2,7 @@
 
 ## Goal
 Accurate, traceable Nepali patro and panchanga API: BS/AD dates, tithi and all
-panchanga degrees, for past and future dates. Phases: `docs/roadmap.md`.
+panchanga degrees, for past and future dates. Phases: `docs/project/roadmap.md`.
 
 ## Stack
 Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, Docker, Nginx.

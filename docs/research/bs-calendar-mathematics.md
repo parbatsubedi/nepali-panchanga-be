@@ -10,7 +10,7 @@
 - Month start = sankranti instant + civil-day rule. No rule from S2 fits Nepal's table.
 - The rule in S5 fits 1295 of 1308 months (see `../mathematics/bs-conversion.md`).
 - So BS month lengths look derivable, not arbitrary. This revises the earlier view in
-  `../calendar/sources.md`, which tested only a single time-of-day cutoff.
+  `bs-data-sources.md`, which tested only a single time-of-day cutoff.
 
 ## Not established
 - That the committee applies S5's rule. No committee document states it.
