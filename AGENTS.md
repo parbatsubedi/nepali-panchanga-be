@@ -19,6 +19,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Ephemeris (VSOP87D + Meeus) | `internal/modules/astronomy/meeus` | B1 |
 | Positions endpoint | `internal/modules/astronomy/httpapi` | B1 |
 | JPL fixtures | `tests/testdata` | B1 |
+| Element checks against JPL | `tests/unit/element` | B6 |
 | API contract | `docs/api/openapi.yaml` | B1 |
 | Graha degrees | `internal/modules/astronomy` | B3 |
 | Shared element types and boundary solver | `internal/modules/element` | B2 |
