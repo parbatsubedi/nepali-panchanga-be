@@ -26,3 +26,16 @@ Hamro Patro pages read in a browser; nothing stored in the project.
 | 2084 | 5/12 | not shown by the site | Ours is one day later for months 3, 5-10 |
 
 The app is not an official source, and it may follow the same publications as other apps.
+
+### The ten differing tithi days of 2080 (BS month-day)
+4-23 to 4-26, 6-6, 7-9, 8-3, 9-7, 10-26, 12-24. On each the app's label is one tithi ahead of ours.
+
+| Finding | Evidence |
+|---|---|
+| 4-23 to 4-26: app label matches `drik`, not `surya` | 4 days |
+| Other six: label matches neither method, but the app's own end time matches `drik` (within 8 min), so its label and time disagree | 6 days |
+| App end times follow `drik`, not `surya` | 12 sampled days in 2080-2083: within 7 min; `surya` up to 289 min off |
+| App daily labels follow `surya`, not `drik` | 2080: 355 v 331 of 365; 2082: 365 v 340; 2083: 365 v 331 |
+
+So the app appears to mix a traditional daily label with modern end times (inference). The cause of the
+six cannot be decided without the committee's printed tithi end times. No constant was changed.
