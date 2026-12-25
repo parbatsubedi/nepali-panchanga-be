@@ -67,15 +67,15 @@ func TestEveryTithiIsContinuous(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	for i, el := range list.Tithi {
-		h := el.End.Sub(el.Start).Hours()
-		shortest, longest = math.Min(shortest, h), math.Max(longest, h)
-		if i == 0 {
-			continue
-		}
-		if prev := list.Tithi[i-1]; !el.Start.Equal(prev.End) || el.ID != prev.ID%30+1 {
-			t.Fatalf("after tithi %d ending %s: tithi %d starting %s", prev.ID, prev.End, el.ID, el.Start)
-		}
+		for i, el := range list.Tithi {
+			h := el.End.Sub(el.Start).Hours()
+			shortest, longest = math.Min(shortest, h), math.Max(longest, h)
+			if i == 0 {
+				continue
+			}
+			if prev := list.Tithi[i-1]; !el.Start.Equal(prev.End) || el.ID != prev.ID%30+1 {
+				t.Fatalf("after tithi %d ending %s: tithi %d starting %s", prev.ID, prev.End, el.ID, el.Start)
+			}
 		}
 	}
 	if shortest < 19.5 || longest > 27 {
