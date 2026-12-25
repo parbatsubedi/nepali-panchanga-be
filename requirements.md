@@ -26,3 +26,9 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 - Every result carries dataset version, calculation profile and engine version.
 - Same inputs and versions give the same output.
 - Each phase meets its "Done when" line in the roadmap.
+
+## Independent calculation engine (research stage)
+- Own, source-traced mathematics; GitHub code and data are never authority. Primary sources first.
+- No production engine code until the research in `docs/research` is reviewed. Profiles are immutable and versioned.
+- Report per stage: established, primary-confirmed, derived, secondary, uncertain, discrepancies, next.
+

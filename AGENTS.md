@@ -51,3 +51,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Pass `context.Context` through all layers.
 - Responses: `{success, message, data, meta}`; errors add `error.code`.
 - No AI attribution in commits.
+
+## Research
+`docs/research/` (sources, BS calendar, methods, datasets, open questions), `docs/mathematics/bs-conversion.md`,
+`docs/validation/` (discrepancy report, independent `month_start_rules.py`).
