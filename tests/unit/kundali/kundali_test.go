@@ -105,3 +105,74 @@ func TestIshtaKaal(t *testing.T) {
 		}
 	}
 }
+
+// The nakshatra's elapsed part matches how far the Moon is through it, and its
+// whole length is between about 52 and 68 ghati.
+func TestNakshatraGhati(t *testing.T) {
+	eph, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := panchanga.NewService(astronomy.NewService(eph))
+	zone := time.FixedZone("NPT", 5*3600+45*60)
+	loc := panchanga.Location{Latitude: 27.7172, Longitude: 85.324, Zone: zone}
+	k, err := kundali.Cast(context.Background(), s, time.Date(2000, 4, 7, 14, 30, 0, 0, zone), loc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	palas := func(g kundali.GhatiPala) float64 { return float64(g.Ghati*60 + g.Pala) }
+	through := math.Mod(k.Grahas[1].Longitude, 360.0/27) / (360.0 / 27)
+	if got := palas(k.Bhukta) / palas(k.Bhabhoga); math.Abs(got-through) > 0.02 {
+		t.Errorf("bhukta/bhabhoga %v, Moon %v through", got, through)
+	}
+	if g := k.Bhabhoga.Ghati; g < 52 || g > 68 {
+		t.Errorf("bhabhoga %d ghati", g)
+	}
+}
+
+// Names of known years, the first two as written on published chinas.
+func TestSamvatsara(t *testing.T) {
+	eph, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := panchanga.NewService(astronomy.NewService(eph))
+	zone := time.FixedZone("NPT", 5*3600+45*60)
+	loc := panchanga.Location{Latitude: 27.7172, Longitude: 85.324, Zone: zone}
+	for date, want := range map[string]string{
+		"2000-04-10": "विजय", "2011-04-22": "क्रोधी", "2022-05-01": "नल", "2023-05-01": "पिङ्गल",
+		"2024-05-01": "कालयुक्त", "2025-05-01": "सिद्धार्थी", "2026-05-01": "रौद्र", "2027-02-01": "रौद्र",
+	} {
+		at, _ := time.ParseInLocation(time.DateOnly, date, zone)
+		k, err := kundali.Cast(context.Background(), s, at, loc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if k.Samvatsara.NE != want {
+			t.Errorf("%s: %s, want %s", date, k.Samvatsara.NE, want)
+		}
+	}
+}
+
+// Yogini and Tribhagi run without gaps and keep what is left of the first.
+func TestOtherDashas(t *testing.T) {
+	birth := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	years := func(p kundali.Period) float64 { return p.End.Sub(p.Start).Hours() / 24 / 365.25 }
+	// Ashwini (1): 1 + 3 = 4, Bhramari, of four years. Half of it is left.
+	y := kundali.Yogini(0.5, birth)
+	if y[0].EN != "Bhramari" || math.Abs(years(y[0])-2) > 1e-6 || y[1].EN != "Bhadrika" {
+		t.Errorf("yogini %s %v then %s", y[0].EN, years(y[0]), y[1].EN)
+	}
+	// Krittika (3): Sun, a third of six years.
+	tr := kundali.Tribhagi(2, birth)
+	if tr[0].EN != "Surya" || math.Abs(years(tr[0])-2) > 1e-6 {
+		t.Errorf("tribhagi %s %v", tr[0].EN, years(tr[0]))
+	}
+	for _, list := range [][]kundali.Period{y, tr} {
+		for i := 1; i < len(list); i++ {
+			if !list[i].Start.Equal(list[i-1].End) {
+				t.Errorf("gap before %s", list[i].EN)
+			}
+		}
+	}
+}

@@ -62,3 +62,42 @@ func Vimshottari(moon float64, birth time.Time) []Dasha {
 	}
 	return out
 }
+
+// The eight yoginis in order; each rules as many years as its number.
+var yoginis = []element.Pair{
+	{"Mangala", "मंगला"}, {"Pingala", "पिंगला"}, {"Dhanya", "धान्या"}, {"Bhramari", "भ्रामरी"},
+	{"Bhadrika", "भद्रिका"}, {"Ulka", "उल्का"}, {"Siddha", "सिद्धा"}, {"Sankata", "संकटा"},
+}
+
+// periods lists count periods from the one running at birth, lord first, of
+// which the part gone has already passed.
+func periods(names []element.Pair, length []float64, first int, gone float64, count int, birth time.Time) []Period {
+	at := func(y float64) time.Time { return birth.Add(time.Duration(y * year)).Truncate(time.Second) }
+	start := -gone * length[first]
+	out := make([]Period, count)
+	for i := range out {
+		k := (first + i) % len(names)
+		end := start + length[k]
+		out[i] = Period{element.Named(names, k+1), at(math.Max(start, 0)), at(end)}
+		start = end
+	}
+	return out
+}
+
+// Yogini lists three rounds of the 36-year Yogini dasha. The yogini at birth is
+// the nakshatra's number plus three, counted in eights.
+func Yogini(moon float64, birth time.Time) []Period {
+	whole, gone := math.Modf(moon)
+	return periods(yoginis, []float64{1, 2, 3, 4, 5, 6, 7, 8}, (int(whole)+3)%8, gone, 24, birth)
+}
+
+// Tribhagi lists the Vimshottari periods at a third of their length, three
+// rounds making the same 120 years.
+func Tribhagi(moon float64, birth time.Time) []Period {
+	whole, gone := math.Modf(moon)
+	thirds := make([]float64, len(years))
+	for i, y := range years {
+		thirds[i] = y / 3
+	}
+	return periods(lords, thirds, int(whole)%len(lords), gone, 27, birth)
+}

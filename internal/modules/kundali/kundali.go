@@ -27,26 +27,48 @@ type Placement struct {
 type Graha struct {
 	element.Name
 	Placement
-	Retrograde bool `json:"retrograde"`
+	Speed      float64 `json:"speed"` // degrees a day
+	Combust    bool    `json:"combust"`
+	Retrograde bool    `json:"retrograde"`
 }
 
 // Kundali is a birth chart.
 type Kundali struct {
-	Birth     time.Time          `json:"birth"`
-	Lagna     Placement          `json:"lagna"`
-	Grahas    []Graha            `json:"grahas"`
-	Vara      element.Name       `json:"vara"`
-	Panchanga panchanga.Elements `json:"panchanga"` // at birth
-	Dashas    []Dasha            `json:"vimshottari"`
+	Birth      time.Time          `json:"birth"`
+	Lagna      Placement          `json:"lagna"`
+	Grahas     []Graha            `json:"grahas"`
+	Vara       element.Name       `json:"vara"`
+	Panchanga  panchanga.Elements `json:"panchanga"` // at birth
+	Dashas     []Dasha            `json:"vimshottari"`
+	Tribhagi   []Period           `json:"tribhagi"`
+	Yogini     []Period           `json:"yogini"`
+	Samvatsara element.Name       `json:"samvatsara"`
 	// The day of the birth runs from the sunrise before it to the next one.
-	Sunrise    time.Time            `json:"sunrise"`
-	Sunset     time.Time            `json:"sunset"`
-	Ishta      GhatiPala            `json:"ishta_kaal"` // since sunrise
-	Dinaman    GhatiPala            `json:"dinaman"`    // sunrise to sunset
+	Sunrise time.Time `json:"sunrise"`
+	Sunset  time.Time `json:"sunset"`
+	Ishta   GhatiPala `json:"ishta_kaal"` // since sunrise
+	Dinaman GhatiPala `json:"dinaman"`    // sunrise to sunset
+	// In force at that sunrise, each with how long after it they end.
+	Udaya Udaya `json:"udaya"`
+	// Of the birth nakshatra: the time passed before birth and its whole length.
+	Bhukta     GhatiPala            `json:"nakshatra_bhukta"`
+	Bhabhoga   GhatiPala            `json:"nakshatra_bhabhoga"`
 	LunarMonth panchanga.LunarMonth `json:"lunar_month"`
 }
 
 var errNoSunrise = errors.New("no sunrise or sunset found")
+
+// Lasting is an element with the time from sunrise to its end.
+type Lasting struct {
+	panchanga.Element
+	Ghati GhatiPala `json:"ends_after_sunrise"`
+}
+
+type Udaya struct {
+	Tithi     Lasting `json:"tithi"`
+	Nakshatra Lasting `json:"nakshatra"`
+	Yoga      Lasting `json:"yoga"`
+}
 
 // GhatiPala is a duration in the traditional units: 60 pala make a ghati of 24
 // minutes.
@@ -95,7 +117,7 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 		Vara: at.Vara, Panchanga: at.Elements,
 	}
 	for _, g := range sky.Grahas {
-		out.Grahas = append(out.Grahas, Graha{g.Name, place(g.Point, sky.Lagna), g.Retrograde})
+		out.Grahas = append(out.Grahas, Graha{g.Name, place(g.Point, sky.Lagna), g.Speed, Combust(g, sky.Grahas[0]), g.Retrograde})
 	}
 	y, m, d := out.Birth.Date()
 	from := time.Date(y, m, d, 0, 0, 0, 0, loc.Zone)
@@ -111,10 +133,23 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	}
 	out.Sunrise, out.Sunset = rise.In(loc.Zone), set.In(loc.Zone)
 	out.Ishta, out.Dinaman = ghatiPala(birth.Sub(*rise)), ghatiPala(set.Sub(*rise))
+	star := at.Elements.Nakshatra[0]
+	dawn, err := drik.At(ctx, *rise, loc)
+	if err != nil {
+		return Kundali{}, err
+	}
+	lasting := func(e panchanga.Element) Lasting { return Lasting{e, ghatiPala(e.End.Sub(*rise))} }
+	out.Udaya = Udaya{lasting(dawn.Elements.Tithi[0]), lasting(dawn.Elements.Nakshatra[0]), lasting(dawn.Elements.Yoga[0])}
+	out.Bhukta, out.Bhabhoga = ghatiPala(birth.Sub(star.Start)), ghatiPala(star.End.Sub(star.Start))
 	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
 		return Kundali{}, err
 	}
 	moon := sky.Grahas[1].Longitude
 	out.Dashas = Vimshottari(moon/nakshatra.Kind.Degrees, out.Birth)
+	out.Tribhagi = Tribhagi(moon/nakshatra.Kind.Degrees, out.Birth)
+	out.Yogini = Yogini(moon/nakshatra.Kind.Degrees, out.Birth)
+	if out.Samvatsara, err = samvatsara(drik, birth, loc.Zone); err != nil {
+		return Kundali{}, err
+	}
 	return out, nil
 }
