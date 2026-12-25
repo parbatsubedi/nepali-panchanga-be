@@ -18,3 +18,12 @@
 | Sun apsis at epoch | This profile has 77.12°; derivation gives 77.130° (used by `internal/engine`). Correct in a new profile |
 | Moon apsis at epoch 90° with bija | Not re-derived |
 | Ujjain longitude 75.7683° | Source not recorded |
+
+## Schools (status 2026-12-25)
+
+| Method | What is known | Source read? |
+|---|---|---|
+| Surya Siddhanta | Constants, verses above and in `sunrise-and-sunset-mathematics.md` | Yes (translation) |
+| Saurokta paddhati | Notices report the committee requires it for the panchanga portion | Search excerpts only; its constants are **unknown** to us. Do not assume it equals our Surya + bija profile |
+| Ketakiya | Reported as required for the other planets; V. B. Ketkar, *Ketaki Graha Ganitam* (on archive.org) | Not read |
+| Committee publications | [npns.gov.np notice on publication](https://npns.gov.np/content/18/notice-regarding-publication-of-panchang/) | Not read |

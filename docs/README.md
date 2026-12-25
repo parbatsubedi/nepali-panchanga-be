@@ -7,9 +7,11 @@ the repository root, where tools and readers expect them.
 |---|---|---|
 | `api/` | API contract | [openapi.yaml](api/openapi.yaml) |
 | `project/` | Planning | [roadmap.md](project/roadmap.md) |
-| `research/` | Sources and findings | [source-hierarchy](research/source-hierarchy.md), [bs-calendar-mathematics](research/bs-calendar-mathematics.md), [traditional-panchanga-methods](research/traditional-panchanga-methods.md), [unresolved-questions](research/unresolved-questions.md) |
-| `mathematics/` | Definitions and formulas | [bs-conversion](mathematics/bs-conversion.md) |
-| `validation/` | Tests against references | [verification](validation/verification.md) |
+| `research/` | Sources and findings | [audit](research/third-party-calculation-audit.md), [solar](research/solar-mathematics.md), [lunar](research/lunar-mathematics.md), [nutation](research/nutation-and-obliquity.md), [sunrise](research/sunrise-and-sunset-mathematics.md), [traditional](research/traditional-calculation-methods.md), [open formulas](research/unresolved-astronomical-formulas.md), [sources](research/source-hierarchy.md), [BS calendar](research/bs-calendar-mathematics.md), [open questions](research/unresolved-questions.md) |
+| `mathematics/` | Formulas | [BS](mathematics/bs-conversion.md), [sun](mathematics/solar-position.md), [moon](mathematics/lunar-position.md), [nutation](mathematics/nutation.md), [obliquity](mathematics/obliquity.md), [sunrise](mathematics/sunrise.md), [panchanga](mathematics/panchanga-calculations.md) |
+| `validation/` | Tests against references | [BS](validation/verification.md), [fixtures](validation/astronomical-reference-fixtures.md), [discrepancies](validation/astronomical-discrepancy-report.md) |
 | `legal/` | Licences of others' work | [third-party-notices](legal/third-party-notices.md) |
 
 New documents go in the matching folder and get a link here.
+
+Plan: [independent astronomy](project/astronomy-independence-plan.md).
