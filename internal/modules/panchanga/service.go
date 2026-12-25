@@ -62,6 +62,7 @@ type Day struct {
 	Moonset     *time.Time          `json:"moonset"`
 	Elements    Elements            `json:"elements"`
 	Longitudes  Longitudes          `json:"longitudes_at_sunrise"` // of the method
+	Degrees     Degrees             `json:"degrees_at_sunrise"`    // drik
 	Profile     string              `json:"-"`
 	AtSunrise   astronomy.Positions `json:"-"`
 }
@@ -132,6 +133,7 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 		AtSunrise: s.e.astro.AtJDE(astronomy.JDE(sunrise)),
 	}
 	out.NextSunrise = nextSunrise.In(loc.Zone)
+	out.Degrees = DegreesOf(out.AtSunrise)
 	out.Longitudes, out.Profile = s.e.at(astronomy.JDE(sunrise)), s.e.profile()
 	moonrise, moonset := s.e.events(start, start.AddDate(0, 0, 1), loc, true)
 	out.Moonrise, out.Moonset = inZone(moonrise, loc.Zone), inZone(moonset, loc.Zone)

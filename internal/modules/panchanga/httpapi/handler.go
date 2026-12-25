@@ -4,7 +4,6 @@ package httpapi
 import (
 	"errors"
 	"log/slog"
-	"math"
 	"net/http"
 	"strconv"
 	"time"
@@ -72,26 +71,6 @@ func meta(profile string, p astronomy.Positions, loc LocationDTO) map[string]any
 	}
 }
 
-type degreesDTO struct {
-	Ayanamsa     float64 `json:"ayanamsa"`
-	SunTropical  float64 `json:"sun_tropical"`
-	SunSidereal  float64 `json:"sun_sidereal"`
-	MoonTropical float64 `json:"moon_tropical"`
-	MoonSidereal float64 `json:"moon_sidereal"`
-	Elongation   float64 `json:"moon_sun_elongation"`
-}
-
-func angle(v float64) float64 { return astronomy.Normalize(math.Round(v*1e6) / 1e6) }
-
-func degrees(p astronomy.Positions) degreesDTO {
-	return degreesDTO{
-		Ayanamsa:    angle(p.Ayanamsa),
-		SunTropical: angle(p.Sun.Tropical), SunSidereal: angle(p.Sun.Sidereal),
-		MoonTropical: angle(p.Moon.Tropical), MoonSidereal: angle(p.Moon.Sidereal),
-		Elongation: angle(astronomy.Normalize(p.Moon.Tropical - p.Sun.Tropical)),
-	}
-}
-
 func Fail(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, panchanga.ErrMethod):
@@ -130,10 +109,7 @@ func (h *Handler) day(c *gin.Context) {
 		Fail(c, err)
 		return
 	}
-	response.OK(c, http.StatusOK, "Calculation successful", struct {
-		panchanga.Day
-		Degrees degreesDTO `json:"degrees_at_sunrise"`
-	}{day, degrees(day.AtSunrise)}, meta(day.Profile, day.AtSunrise, dto))
+	response.OK(c, http.StatusOK, "Calculation successful", day, meta(day.Profile, day.AtSunrise, dto))
 }
 
 func (h *Handler) at(c *gin.Context) {
@@ -165,6 +141,6 @@ func (h *Handler) at(c *gin.Context) {
 		Instant    time.Time            `json:"instant"`
 		Vara       panchanga.Name       `json:"vara"`
 		Elements   panchanga.Elements   `json:"elements"`
-		Degrees    degreesDTO           `json:"degrees"`
-	}{in.Longitudes, at.In(loc.Zone), in.Vara, in.Elements, degrees(in.Positions)}, meta(in.Profile, in.Positions, dto))
+		Degrees    panchanga.Degrees    `json:"degrees"`
+	}{in.Longitudes, at.In(loc.Zone), in.Vara, in.Elements, panchanga.DegreesOf(in.Positions)}, meta(in.Profile, in.Positions, dto))
 }

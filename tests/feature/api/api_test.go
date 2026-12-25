@@ -77,6 +77,7 @@ func TestRoutes(t *testing.T) {
 		{"GET", "/api/patro/month?year=2090&month=1", 200, `"calendar_status":"provisional"`},
 		{"GET", "/api/panchanga/at?method=vedic", 400, "INVALID_METHOD"},
 		{"GET", "/api/patro/day?method=vedic", 400, "INVALID_METHOD"},
+		{"GET", "/api/patro/day?bs=2083-01-01", 200, `"degrees_at_sunrise":{"ayanamsa":24.`},
 		{"GET", "/nope", 404, "NOT_FOUND"},
 		{"POST", "/api/health", 405, "METHOD_NOT_ALLOWED"},
 	} {
