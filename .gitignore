@@ -3,3 +3,5 @@ bin/
 .env.*
 *.log
 storage/
+*.py
+__pycache__/

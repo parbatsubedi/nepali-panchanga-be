@@ -54,4 +54,5 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 
 ## Research
 `docs/research/` (sources, BS calendar, methods, datasets, open questions), `docs/mathematics/bs-conversion.md`,
-`docs/validation/` (discrepancy report, independent `month_start_rules.py`).
+`docs/validation/` (discrepancy report). Month-rule check: `go run ./cmd/monthrules`
+(`internal/research/monthrules`, research only). Go only: no scripts in other languages in the repo.

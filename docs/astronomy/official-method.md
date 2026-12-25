@@ -1,6 +1,5 @@
 # Which method matches the published panchang (tested 2026-12-25)
 
-Prototype: `surya_siddhanta_prototype.py <patro data dir> <bs_years.csv>`.
 Surya Siddhanta with bija (moon apsis revolutions -4), Ujjain mean time,
 compared with Miti's 2083 panchanga at Kathmandu:
 

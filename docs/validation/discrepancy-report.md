@@ -1,7 +1,7 @@
 # Discrepancy report (2026-12-25)
 
 ## Month-start rules against the S8 table
-Reproduce: `python3 -I month_start_rules.py ../../internal/modules/calendar/data/bs_years.csv`
+Reproduce from the repository root: `go run ./cmd/monthrules`
 
 ```
 text sine table
@@ -13,18 +13,17 @@ text sine table
   always next day                          1975-2083: 30/1308 | 2001-2083: 24/996 | 2070-2083: 4/168 | 2081-2083: 1/36
   midnight; Karka sunrise; Makara sunset   1975-2083: 1291/1308 | 2001-2083: 985/996 | 2070-2083: 167/168 | 2081-2083: 36/36
   true midnight; Karka sunrise; Makara sunset 1975-2083: 1295/1308 | 2001-2083: 988/996 | 2070-2083: 168/168 | 2081-2083: 36/36
-
 ```
 
 ## Months not explained by `sankranti-civil-v0`
 ```
-true midnight; Karka sunrise; Makara sunset: 13 misses; Karka 3, Makara 1
+not explained by "true midnight; Karka sunrise; Makara sunset":
   1977-02 published 1920-05-13, sankranti 00:13 NPT
-  1977-07 published 1920-10-16, sankranti 00:15 NPT
-  1989-08 published 1932-11-15, sankranti 00:13 NPT
+  1977-07 published 1920-10-16, sankranti 00:14 NPT
+  1989-08 published 1932-11-15, sankranti 00:12 NPT
   1993-04 published 1936-07-16, sankranti 05:08 NPT
   1998-06 published 1941-09-16, sankranti 00:03 NPT
-  2014-03 published 1957-06-14, sankranti 00:04 NPT
+  2014-03 published 1957-06-14, sankranti 00:05 NPT
   2018-09 published 1961-12-15, sankranti 00:05 NPT
   2024-04 published 1967-07-16, sankranti 05:39 NPT
   2035-02 published 1978-05-14, sankranti 00:24 NPT
