@@ -38,7 +38,9 @@ panchanga exist for 2083 only, credit मिति (Yarsa Himalaya), CC BY 4.0.
 `festivals` is calculated from rules for every year; `events` is the published
 2083 list. Rules are reckoned at Kathmandu with the Surya method and do not say
 which days are government holidays. They match 57 of 57 shared names in 2083
-(tuned on that year) and 82 of 83 dates sampled from Hamro Patro for 2080-2082.
+(tuned on that year) and all 83 dates sampled from Hamro Patro for 2080-2082 (one rule was
+adjusted on them). Fixed-date observances are rows in
+`internal/modules/festivals/data/fixed_dates.csv`.
 
 ## Calculation methods
 `method=surya` (default) is Surya Siddhanta with bija: tithi, nakshatra, yoga,

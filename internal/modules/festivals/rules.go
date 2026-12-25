@@ -76,7 +76,7 @@ var lunarRules = []lunarRule{
 	{id: "fagu_purnima", en: "Fagu Purnima", ne: "फागु पूर्णिमा", month: phalguna, tithi: shukla(15)},
 	{id: "holi_pahad", en: "Holi (Pahad)", ne: "होली (पहाड)", month: phalguna, tithi: shukla(15), when: evening},
 	{id: "holi_terai", en: "Holi (Terai)", ne: "होली (तराई)", month: phalguna, tithi: shukla(15), when: evening, offset: 1},
-	{id: "ghode_jatra", en: "Ghode Jatra", ne: "घोडेजात्रा", month: phalguna, tithi: amavasya},
+	{id: "ghode_jatra", en: "Ghode Jatra", ne: "घोडेजात्रा", month: phalguna, tithi: amavasya, when: midday},
 
 	ekadashi("Kamada", "कामदा", chaitra, shukla(11)), ekadashi("Varuthini", "वरूथिनी", chaitra, krishna(11)),
 	ekadashi("Mohini", "मोहिनी", vaishakha, shukla(11)), ekadashi("Apara", "अपरा", vaishakha, krishna(11)),
@@ -107,17 +107,3 @@ func ekadashi(en, ne string, month, tithi int) lunarRule {
 
 var lunarSlugs = [12]string{"chaitra", "vaishakha", "jyeshtha", "ashadha", "shravana", "bhadrapada",
 	"ashwina", "kartika", "margashirsha", "pausha", "magha", "phalguna"}
-
-// fixedRules fall on the same BS date every year.
-var fixedRules = []struct {
-	id, en, ne string
-	month, day int
-}{
-	{"new_year", "Naya Barsha", "नयाँ वर्ष", 1, 1},
-	{"republic_day", "Ganatantra Diwas", "गणतन्त्र दिवस", 2, 15},
-	{"constitution_day", "Sambidhan Diwas", "संविधान दिवस", 6, 3},
-	{"tamu_lhosar", "Tamu Lhosar", "तमु ल्होसार", 9, 15},
-	{"prithvi_jayanti", "Prithvi Jayanti", "पृथ्वी जयन्ती", 9, 27},
-	{"maghe_sankranti", "Maghe Sankranti", "माघे सङ्क्रान्ति", 10, 1},
-	{"democracy_day", "Prajatantra Diwas", "प्रजातन्त्र दिवस", 11, 7},
-}

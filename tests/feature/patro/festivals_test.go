@@ -114,3 +114,17 @@ func TestFestivalsInEarlierYears(t *testing.T) {
 		}
 	}
 }
+
+// A fixed-date day is not shown before the year it began.
+func TestFixedDatesStartWhenTheyBegan(t *testing.T) {
+	s := newService(t)
+	for bs, want := range map[string]bool{"2071-06-03": false, "2072-06-03": true} {
+		found := false
+		for _, f := range s.mustDay(t, bs).Festivals {
+			found = found || f.ID == "constitution_day"
+		}
+		if found != want {
+			t.Errorf("%s: constitution day = %v, want %v", bs, found, want)
+		}
+	}
+}

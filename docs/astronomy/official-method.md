@@ -31,4 +31,5 @@ Implemented in `internal/modules/astronomy/suryasiddhanta` as profile
 - 2083 against Miti: 57 of 57 shared names. Rule timings were tuned on this year.
 - 2080-2082 against Hamro Patro, not used for that tuning: 80 of 83, then 82 of
   83 after fixing the fallback for a tithi skipped at midnight. The remaining
-  difference is Ghode Jatra 2082.
+  difference was Ghode Jatra 2082; reckoning it at midday then matched all of
+  2080-2083, so these years no longer count as unseen for that rule.

@@ -15,7 +15,7 @@ import (
 )
 
 // RulesVersion changes with any change to the rules.
-const RulesVersion = "2026.12.1"
+const RulesVersion = "2026.12.2"
 
 type Festival struct {
 	ID     string `json:"id"`
@@ -31,8 +31,9 @@ var kathmandu = panchanga.Location{
 var errNoSun = errors.New("festivals: no sunrise or sunset")
 
 type Service struct {
-	cal *calendar.Calendar
-	p   *panchanga.Service // always the Surya method
+	fixed []fixedRule
+	cal   *calendar.Calendar
+	p     *panchanga.Service // always the Surya method
 }
 
 func NewService(cal *calendar.Calendar, p *panchanga.Service) (*Service, error) {
@@ -40,7 +41,11 @@ func NewService(cal *calendar.Calendar, p *panchanga.Service) (*Service, error) 
 	if err != nil {
 		return nil, err
 	}
-	return &Service{cal, surya}, nil
+	fixed, err := loadFixed()
+	if err != nil {
+		return nil, err
+	}
+	return &Service{fixed, cal, surya}, nil
 }
 
 type sunTimes struct{ rise, set time.Time }
@@ -187,9 +192,9 @@ func (c *Scan) On(ctx context.Context, d time.Time) ([]Festival, error) {
 		return nil, err
 	}
 	out := []Festival{}
-	for _, f := range fixedRules {
-		if f.month == bs.Month && f.day == bs.Day {
-			out = append(out, Festival{f.id, f.en, f.ne})
+	for _, f := range c.s.fixed {
+		if f.month == bs.Month && f.day == bs.Day && bs.Year >= f.since {
+			out = append(out, f.festival)
 		}
 	}
 	for _, r := range lunarRules {
