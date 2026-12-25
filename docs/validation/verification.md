@@ -1,6 +1,6 @@
 # Verification status
 
-**BS calendar (`sankranti-civil-v0`): not verified against any primary publication.** Every year is
+**BS calendar (`sankranti-civil-v1`): not verified against any primary publication.** Every year is
 served as provisional. No third-party calendar dataset is kept in the repository.
 
 To verify, type the month starts from a printed, approved calendar into a CSV and run:

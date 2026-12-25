@@ -9,14 +9,14 @@ meeus/nutation ─────┘        ├─► drik sunrise ─► udaya tit
 meeus obliquity ─────────────┘        ▲                ▲
 meeus/moonposition ─► Moon ─► moonrise, drik elements  │
 Surya Siddhanta Sun, Moon (ours) ─► default elements ──┘─► lunar month (adhik, kshaya)
-internal/engine: own Surya Siddhanta Sun + Spencer-1971 sunrise ─► BS month lengths
+internal/engine: own Surya Siddhanta Sun + the drik sunrise above ─► BS month lengths
 ```
 
 Two findings:
 1. **The default (`surya`) profile is a hybrid.** Its elements are traditional, but the instant they
    are read at (sunrise) and the rise/set times are modern.
-2. **There are two sunrise formulas.** The BS calendar uses a low-precision series
-   (`engine/civil.go`); the panchanga uses `panchanga/riseset.go`. They can disagree.
+2. The BS calendar uses the same sunrise (since `sankranti-civil-v1`), so it now depends on these
+   libraries too.
 
 ## Inventory
 
@@ -31,7 +31,7 @@ Two findings:
 | Sidereal time | `panchanga/riseset.go` | IAU 1982-style GMST + Δψ cos ε | attributed to Meeus ch. 12, unchecked | none | IERS Eq. 5.15, 5.32 | SOFA values |
 | Sunrise, sunset | `panchanga/riseset.go` | altitude root, h0 −0.8333° | USNO definitions | the four rows above | Follows automatically | Horizons, USNO |
 | Moonrise, moonset | same | h0 = 0.7275π − 34′ | USNO definitions | Moon, nutation | same | same |
-| BS sunrise | `engine/civil.go` | Spencer 1971 series | Spencer, *Search* 2(5) (not read) | none | Use one sourced method | As sunrise |
+| BS sunrise | `calendar/daylight.go` | the panchanga sunrise | as above | as above | Follows automatically | As sunrise |
 | Traditional Sun, Moon | `astronomy/suryasiddhanta`, `engine/sun.go` | mean + manda | Surya Siddhanta I-II | none | Unify the two copies (apsis 77.12 vs 77.130) | Worked examples, printed patro |
 | Tithi, nakshatra, yoga, karana, rashi, boundaries, lunar month | `panchanga` | angle divisions, root solving | definitions; Surya Siddhanta II.64-69 (not yet checked) | longitudes above | None for code; cite verses | Boundary tests |
 

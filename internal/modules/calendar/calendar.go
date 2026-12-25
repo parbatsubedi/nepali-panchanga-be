@@ -98,7 +98,11 @@ func New() (*Calendar, error) {
 
 // NewWith is New with another list of verified month starts.
 func NewWith(r io.Reader) (*Calendar, error) {
-	years, err := engine.Years(engine.MinYear, engine.MaxYear)
+	daylight, err := Daylight()
+	if err != nil {
+		return nil, err
+	}
+	years, err := engine.Years(engine.MinYear, engine.MaxYear, daylight)
 	if err != nil {
 		return nil, err
 	}

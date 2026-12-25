@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"nepali-panchanga-be/internal/engine"
+	"nepali-panchanga-be/internal/modules/calendar"
 )
 
 func main() {
@@ -28,6 +29,10 @@ func main() {
 	defer func() { _ = f.Close() }()
 	r := csv.NewReader(f)
 	r.Comment, r.FieldsPerRecord = '#', 3
+	daylight, err := calendar.Daylight()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	agree, total := 0, 0
 	for {
@@ -44,7 +49,7 @@ func main() {
 		if err1 != nil || err2 != nil || err3 != nil || month < 1 || month > 12 {
 			log.Fatalf("bad row %v", row)
 		}
-		years, err := engine.Years(year, year)
+		years, err := engine.Years(year, year, daylight)
 		if err != nil {
 			log.Fatal(err)
 		}

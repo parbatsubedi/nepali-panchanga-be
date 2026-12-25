@@ -5,19 +5,29 @@ import (
 	"time"
 
 	"nepali-panchanga-be/internal/engine"
+	"nepali-panchanga-be/internal/modules/calendar"
 )
 
-func start(t *testing.T, year, month int) (time.Time, int) {
+func years(t *testing.T, first, last int) ([]engine.Year, error) {
 	t.Helper()
-	years, err := engine.Years(year, year)
+	daylight, err := calendar.Daylight()
 	if err != nil {
 		t.Fatal(err)
 	}
-	day := years[0].Start
-	for _, length := range years[0].Months[:month-1] {
+	return engine.Years(first, last, daylight)
+}
+
+func start(t *testing.T, year, month int) (time.Time, int) {
+	t.Helper()
+	list, err := years(t, year, year)
+	if err != nil {
+		t.Fatal(err)
+	}
+	day := list[0].Start
+	for _, length := range list[0].Months[:month-1] {
 		day = day.AddDate(0, 0, length)
 	}
-	return day, years[0].Margin[month-1]
+	return day, list[0].Margin[month-1]
 }
 
 // One case for each branch of the month-start rule.
@@ -40,12 +50,12 @@ func TestMonthStarts(t *testing.T) {
 // Calculating one year alone gives the same result as calculating them all,
 // years follow each other, and margins are within half a day.
 func TestYearsAreConsistent(t *testing.T) {
-	all, err := engine.Years(engine.MinYear, engine.MaxYear)
+	all, err := years(t, engine.MinYear, engine.MaxYear)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, y := range all {
-		one, err := engine.Years(y.Year, y.Year)
+		one, err := years(t, y.Year, y.Year)
 		if err != nil || one[0] != y {
 			t.Fatalf("%d alone: %+v %v, want %+v", y.Year, one, err, y)
 		}
@@ -63,7 +73,7 @@ func TestYearsAreConsistent(t *testing.T) {
 			t.Errorf("%d does not follow %d", y.Year+1, y.Year)
 		}
 	}
-	if _, err := engine.Years(1974, 1975); err == nil {
+	if _, err := years(t, 1974, 1975); err == nil {
 		t.Error("1974 accepted")
 	}
 }

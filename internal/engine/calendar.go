@@ -21,14 +21,17 @@ const (
 )
 
 // Years calculates the BS years first..last.
-func Years(first, last int) ([]Year, error) {
+func Years(first, last int, daylight Daylight) ([]Year, error) {
 	if first < MinYear || last > MaxYear || first > last {
 		return nil, fmt.Errorf("engine: years %d-%d outside %d-%d", first, last, MinYear, MaxYear)
 	}
 	// The Mesha sankranti of BS year y falls in mid April of AD y-57.
 	at := time.Date(first-57, time.April, 13, 12, 0, 0, 0, time.UTC)
 	jd := sankranti(float64(at.Unix())/86400+unixJD, 0)
-	start, margin := monthStart(jd, 0)
+	start, margin, err := monthStart(jd, 0, daylight)
+	if err != nil {
+		return nil, err
+	}
 
 	out := make([]Year, 0, last-first+1)
 	for y := first; y <= last; y++ {
@@ -36,7 +39,10 @@ func Years(first, last int) ([]Year, error) {
 		for sign := range 12 {
 			next := (sign + 1) % 12
 			jd = sankranti(jd+monthDays, next)
-			end, nextMargin := monthStart(jd, next)
+			end, nextMargin, err := monthStart(jd, next, daylight)
+			if err != nil {
+				return nil, err
+			}
 			length := int(end.Sub(start).Hours() / 24)
 			if length < 29 || length > 32 {
 				return nil, fmt.Errorf("engine: %d month %d has %d days", y, sign+1, length)

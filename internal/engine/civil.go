@@ -1,20 +1,24 @@
 package engine
 
 import (
+	"fmt"
 	"math"
 	"time"
 )
 
 // RuleVersion changes with any change to the calculation or the month rule.
-const RuleVersion = "sankranti-civil-v0"
+const RuleVersion = "sankranti-civil-v1"
+
+// Daylight gives sunrise and sunset at Kathmandu for a Nepal civil date (given
+// at 00:00 UTC), as fractions of that day. The caller supplies it, so the
+// calendar and the daily panchanga share one sunrise.
+type Daylight func(day time.Time) (sunrise, sunset float64, err error)
 
 const (
 	nepalOffset = 5.75 / 24 // UT+5:45
 	unixJD      = 2440587.5
 	karka       = 3 // Shrawan
 	makara      = 9 // Magh
-
-	latitude, longitude = 27.7172, 85.3240 // Kathmandu
 )
 
 // civilDay splits an instant into its Nepal civil date (00:00 UTC) and the
@@ -25,22 +29,6 @@ func civilDay(jd float64) (time.Time, float64) {
 	return time.Unix(int64(n-unixJD-0.5)*86400, 0).UTC(), local - n
 }
 
-// daylight is Kathmandu sunrise and sunset as fractions of the civil day, from
-// J.W. Spencer's 1971 Fourier series for declination and the equation of time.
-// It is good to a few minutes.
-func daylight(day time.Time) (sunrise, sunset float64) {
-	g := 2 * math.Pi * float64(day.YearDay()-1) / 365
-	decl := 0.006918 - 0.399912*math.Cos(g) + 0.070257*math.Sin(g) -
-		0.006758*math.Cos(2*g) + 0.000907*math.Sin(2*g)
-	eqt := 229.18 * (0.000075 + 0.001868*math.Cos(g) - 0.032077*math.Sin(g) -
-		0.014615*math.Cos(2*g) - 0.040849*math.Sin(2*g))
-	phi := latitude * math.Pi / 180
-	h := math.Acos((math.Sin(-0.833*math.Pi/180)-math.Sin(phi)*math.Sin(decl))/
-		(math.Cos(phi)*math.Cos(decl))) * 180 / math.Pi
-	noon := (720 - 4*longitude - eqt + 345) / 1440
-	return noon - h/360, noon + h/360
-}
-
 // monthStart applies the rule to the sankranti that opens a month. It returns
 // day 1 and how far, in minutes, the sankranti was from the deciding instant: a
 // small margin means a small error would move the month by a day.
@@ -48,9 +36,12 @@ func daylight(day time.Time) (sunrise, sunset float64) {
 //   - Makara: at or after sunset, the next day.
 //   - Karka: before sunrise, the previous day.
 //   - Others: days run from true local midnight to true local midnight.
-func monthStart(jd float64, sign int) (time.Time, int) {
+func monthStart(jd float64, sign int, daylight Daylight) (time.Time, int, error) {
 	day, f := civilDay(jd)
-	rise, set := daylight(day)
+	rise, set, err := daylight(day)
+	if err != nil {
+		return time.Time{}, 0, fmt.Errorf("engine: sunrise on %s: %w", day.Format(time.DateOnly), err)
+	}
 	var boundary float64
 	offset := 0
 	switch sign {
@@ -73,5 +64,5 @@ func monthStart(jd float64, sign int) (time.Time, int) {
 		}
 	}
 	gap := math.Mod(math.Abs(f-boundary), 1)
-	return day.AddDate(0, 0, offset), int(math.Round(math.Min(gap, 1-gap) * 1440))
+	return day.AddDate(0, 0, offset), int(math.Round(math.Min(gap, 1-gap) * 1440)), nil
 }

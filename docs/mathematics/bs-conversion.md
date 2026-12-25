@@ -12,7 +12,7 @@ Apsis `A = frac(1,955,880,000 × 387 / 4,320,000,000) × 360 + 387×360 d / (100
 Epicycle `p = 14 - |sin(L-A)|/3` degrees; `λ = L - asin(p/360 × sin(L-A))`, sines from the 24-value table
 (radius 3438, step 225′, linear interpolation). Root: bisection, ±3 days, 40 iterations (< 1 µs).
 
-## Month-start rule `sankranti-civil-v0` (hypothesis, from S5)
+## Month-start rule `sankranti-civil-v1` (hypothesis, from S5)
 - Makara (Magh): at or after sunset → next day, else same day.
 - Karka (Shrawan): before sunrise → previous day, else same day.
 - Other ten: the day runs from true local midnight to true local midnight (miśramāna).
@@ -30,10 +30,12 @@ agreed for BS 1975-2083 and all 168 for 2070-2083. The rule's shape was first no
 comparison and then found stated in S5, so this is not an independent test.
 
 ## Implementation and tests
-`internal/engine`: standard library only. `sun.go` (longitude, sankranti), `civil.go` (sunrise, sunset,
+`internal/engine`: standard library only. Sunrise and sunset are passed in by `modules/calendar`, which
+uses the panchanga's own (`panchanga/riseset.go`), so v1 differs from v0 in one month start: 2093 Magh
+(2037-01-14, not 01-15; margin 1 minute). `sun.go` (longitude, sankranti), `civil.go` (sunrise, sunset,
 month-start rule), `calendar.go` (years). Cases in `tests/unit/engine`: 2082 Magh 1 = 2026-01-15
 (sankranti after sunset); 2078 Shrawan 1 = 2021-07-16 (before sunrise); 2083-01-01 = 2026-04-14.
 
 ## Limits
-Sunrise and sunset use a low-precision formula (a few minutes). The sankranti is Surya Siddhanta
+The sankranti is Surya Siddhanta
 without a documented local-time (deshantara) convention beyond Ujjain mean time.
