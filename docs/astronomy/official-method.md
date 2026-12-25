@@ -1,0 +1,19 @@
+# Which method matches the published panchang (tested 2026-12-25)
+
+Prototype: `surya_siddhanta_prototype.py <patro data dir> <bs_years.csv>`.
+Surya Siddhanta with bija (moon apsis revolutions -4), Ujjain mean time,
+compared with Miti's 2083 panchanga at Kathmandu:
+
+| Element | Result |
+| --- | --- |
+| Tithi at sunrise | 365 of 365 days (drik profile: 331) |
+| Tithi end | median 0.3 min, 95th percentile 0.6 min; one outlier of 96 min (2026-12-17) |
+| Nakshatra, yoga end | median 0.3 and 0.2 min |
+| Karana end | median 0.3 min; 23 of 365 over 5 min (not investigated) |
+
+BS month starts against 1975-2083: taking the day (midnight to midnight, Nepal
+time) on which the Surya Siddhanta Sun enters the rashi gives 1241 of 1308
+months. Verified years 2081-2083: 35 of 36. The exact rule is still unknown.
+The 2084-2090 projections match this only 54 of 84 months.
+
+Limits: one published year, from a third-party transcription.
