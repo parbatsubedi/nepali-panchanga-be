@@ -3,7 +3,7 @@
 ```sh
 make run     # listens on :8080
 make test
-make up      # Docker Compose, on 127.0.0.1:8080 (API_PORT to change)
+make up      # Docker Compose, on 127.0.0.1:8081 (API_PORT to change)
 curl 'http://localhost:8080/api/astronomy/positions?at=2026-04-14T06:00:00%2B05:45'
 ```
 
