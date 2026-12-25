@@ -45,34 +45,34 @@ func TestRoutes(t *testing.T) {
 		status         int
 		contains       string
 	}{
-		{"GET", "/api/v1/health", 200, `"status":"ok"`},
-		{"GET", "/api/v1/astronomy/positions?at=2026-04-14T06:00:00%2B05:45", 200, `"instant":"2026-04-14T00:15:00Z"`},
-		{"GET", "/api/v1/astronomy/positions", 200, `"profile":"drik-lahiri-v1"`},
-		{"GET", "/api/v1/astronomy/positions?at=yesterday", 400, "INVALID_INSTANT"},
-		{"GET", "/api/v1/astronomy/positions?at=", 400, "INVALID_INSTANT"},
-		{"GET", "/api/v1/astronomy/positions?at=1700-01-01T00:00:00Z", 400, "DATE_OUT_OF_RANGE"},
-		{"GET", "/api/v1/panchanga/day?date=2026-04-14", 200, `"sunrise":"2026-04-14T05:`},
-		{"GET", "/api/v1/panchanga/at?at=2026-04-14T06:00:00%2B05:45", 200, `"moon_sun_elongation":314.359861`},
-		{"GET", "/api/v1/panchanga/day?date=14-04-2026", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/panchanga/day?lat=27.7", 400, "INVALID_LOCATION"},
-		{"GET", "/api/v1/panchanga/day?lat=80&lon=0&tz=UTC", 400, "INVALID_LOCATION"},
-		{"GET", "/api/v1/panchanga/day?lat=NaN&lon=0&tz=UTC", 400, "INVALID_LOCATION"},
-		{"GET", "/api/v1/panchanga/day?lat=27&lon=85&tz=Mars/Base", 400, "INVALID_LOCATION"},
-		{"GET", "/api/v1/panchanga/day?date=2101-01-01", 400, "DATE_OUT_OF_RANGE"},
-		{"GET", "/api/v1/calendar/convert?ad=2026-04-14", 200, `"date":"2083-01-01"`},
-		{"GET", "/api/v1/calendar/convert?bs=2083-01-01", 200, `"ad":"2026-04-14"`},
-		{"GET", "/api/v1/calendar/convert", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/calendar/convert?bs=2083-01-01&ad=2026-04-14", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/calendar/convert?bs=2083-01-32", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/calendar/convert?ad=1900-01-01", 400, "DATE_OUT_OF_RANGE"},
-		{"GET", "/api/v1/patro/day?bs=2083-01-01", 200, `"nepal_sambat":1146`},
-		{"GET", "/api/v1/patro/month?year=2083&month=1", 200, `"length":31`},
-		{"GET", "/api/v1/patro/month?year=2083&month=13", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/patro/month?year=2083", 400, "INVALID_DATE"},
-		{"GET", "/api/v1/patro/year?year=2084", 200, `"calendar_status":"provisional"`},
-		{"GET", "/api/v1/patro/year?year=2200", 400, "DATE_OUT_OF_RANGE"},
+		{"GET", "/api/health", 200, `"status":"ok"`},
+		{"GET", "/api/astronomy/positions?at=2026-04-14T06:00:00%2B05:45", 200, `"instant":"2026-04-14T00:15:00Z"`},
+		{"GET", "/api/astronomy/positions", 200, `"profile":"drik-lahiri-v1"`},
+		{"GET", "/api/astronomy/positions?at=yesterday", 400, "INVALID_INSTANT"},
+		{"GET", "/api/astronomy/positions?at=", 400, "INVALID_INSTANT"},
+		{"GET", "/api/astronomy/positions?at=1700-01-01T00:00:00Z", 400, "DATE_OUT_OF_RANGE"},
+		{"GET", "/api/panchanga/day?date=2026-04-14", 200, `"sunrise":"2026-04-14T05:`},
+		{"GET", "/api/panchanga/at?at=2026-04-14T06:00:00%2B05:45", 200, `"moon_sun_elongation":314.359861`},
+		{"GET", "/api/panchanga/day?date=14-04-2026", 400, "INVALID_DATE"},
+		{"GET", "/api/panchanga/day?lat=27.7", 400, "INVALID_LOCATION"},
+		{"GET", "/api/panchanga/day?lat=80&lon=0&tz=UTC", 400, "INVALID_LOCATION"},
+		{"GET", "/api/panchanga/day?lat=NaN&lon=0&tz=UTC", 400, "INVALID_LOCATION"},
+		{"GET", "/api/panchanga/day?lat=27&lon=85&tz=Mars/Base", 400, "INVALID_LOCATION"},
+		{"GET", "/api/panchanga/day?date=2101-01-01", 400, "DATE_OUT_OF_RANGE"},
+		{"GET", "/api/calendar/convert?ad=2026-04-14", 200, `"date":"2083-01-01"`},
+		{"GET", "/api/calendar/convert?bs=2083-01-01", 200, `"ad":"2026-04-14"`},
+		{"GET", "/api/calendar/convert", 400, "INVALID_DATE"},
+		{"GET", "/api/calendar/convert?bs=2083-01-01&ad=2026-04-14", 400, "INVALID_DATE"},
+		{"GET", "/api/calendar/convert?bs=2083-01-32", 400, "INVALID_DATE"},
+		{"GET", "/api/calendar/convert?ad=1900-01-01", 400, "DATE_OUT_OF_RANGE"},
+		{"GET", "/api/patro/day?bs=2083-01-01", 200, `"nepal_sambat":1146`},
+		{"GET", "/api/patro/month?year=2083&month=1", 200, `"length":31`},
+		{"GET", "/api/patro/month?year=2083&month=13", 400, "INVALID_DATE"},
+		{"GET", "/api/patro/month?year=2083", 400, "INVALID_DATE"},
+		{"GET", "/api/patro/year?year=2084", 200, `"calendar_status":"provisional"`},
+		{"GET", "/api/patro/year?year=2200", 400, "DATE_OUT_OF_RANGE"},
 		{"GET", "/nope", 404, "NOT_FOUND"},
-		{"POST", "/api/v1/health", 405, "METHOD_NOT_ALLOWED"},
+		{"POST", "/api/health", 405, "METHOD_NOT_ALLOWED"},
 	} {
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, httptest.NewRequest(tc.method, tc.target, nil))
@@ -85,7 +85,7 @@ func TestRoutes(t *testing.T) {
 func TestRequestID(t *testing.T) {
 	router := server.NewRouter(discard)
 	for incoming, keep := range map[string]bool{"abc-123": true, "bad id\n": false, "": false} {
-		r := httptest.NewRequest("GET", "/api/v1/health", nil)
+		r := httptest.NewRequest("GET", "/api/health", nil)
 		r.Header.Set("X-Request-ID", incoming)
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, r)

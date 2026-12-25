@@ -39,6 +39,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Lint: `make lint`
 
 ## Conventions
+- API base path is `/api`, with no version prefix while the project is being built.
 - All test files live under `tests/`, never beside the code.
 - Controller → Service → Repository; domain code is pure.
 - Interfaces only at real boundaries (ephemeris, cache, storage).

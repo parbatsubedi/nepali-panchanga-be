@@ -15,7 +15,7 @@ import (
 	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/response"
 )
 
-// Module registers its routes under /api/v1.
+// Module registers its routes under /api.
 type Module interface {
 	Register(r gin.IRouter)
 }
@@ -32,12 +32,12 @@ func NewRouter(log *slog.Logger, modules ...Module) *gin.Engine {
 	r.NoMethod(func(c *gin.Context) {
 		response.Fail(c, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED", "Method not allowed")
 	})
-	v1 := r.Group("/api/v1")
-	v1.GET("/health", func(c *gin.Context) {
+	api := r.Group("/api")
+	api.GET("/health", func(c *gin.Context) {
 		response.OK(c, http.StatusOK, "Healthy", gin.H{"status": "ok"}, nil)
 	})
 	for _, m := range modules {
-		m.Register(v1)
+		m.Register(api)
 	}
 	return r
 }

@@ -3,7 +3,7 @@
 ```sh
 make run     # listens on :8080
 make test
-curl 'http://localhost:8080/api/v1/astronomy/positions?at=2026-04-14T06:00:00%2B05:45'
+curl 'http://localhost:8080/api/astronomy/positions?at=2026-04-14T06:00:00%2B05:45'
 ```
 
 Environment: `HTTP_ADDR` (`:8080`), `APP_ENV`, `LOG_LEVEL`, `SHUTDOWN_TIMEOUT` (`10s`).
@@ -15,7 +15,7 @@ Environment: `HTTP_ADDR` (`:8080`), `APP_ENV`, `LOG_LEVEL`, `SHUTDOWN_TIMEOUT` (
 - Against JPL Horizons at 26 instants, 1900-2100: Sun within 0.1″, Moon within 9″.
 
 ## Panchanga
-`GET /api/v1/panchanga/day?date=2026-04-14` and `GET /api/v1/panchanga/at?at=...`,
+`GET /api/panchanga/day?date=2026-04-14` and `GET /api/panchanga/at?at=...`,
 optionally with `lat`, `lon`, `tz`. Dates are AD until the BS calendar (B4).
 - Each element starts and ends on the first whole second it holds.
 - Rise and set: upper limb, 34' refraction, sea level (elevation is ignored).
@@ -24,10 +24,10 @@ optionally with `lat`, `lon`, `tz`. Dates are AD until the BS calendar (B4).
 - `vara` is the weekday of the AD date, counted from sunrise.
 
 ## Calendar and patro
-- `GET /api/v1/calendar/convert?ad=2026-04-14` or `?bs=2083-01-01`
-- `GET /api/v1/patro/day?bs=2083-01-01`
-- `GET /api/v1/patro/month?year=2083&month=1`
-- `GET /api/v1/patro/year?year=2083`
+- `GET /api/calendar/convert?ad=2026-04-14` or `?bs=2083-01-01`
+- `GET /api/patro/day?bs=2083-01-01`
+- `GET /api/patro/month?year=2083&month=1`
+- `GET /api/patro/year?year=2083`
 
 BS years 1975-2090; 2084 on are provisional. Events, muhurta and the printed
 panchanga exist for 2083 only, credit मिति (Yarsa Himalaya), CC BY 4.0.

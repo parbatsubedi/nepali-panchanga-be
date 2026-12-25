@@ -6,7 +6,7 @@ file built into the binary; PostgreSQL waits until runtime corrections are neede
 
 ## B0: Skeleton
 - Go module, Gin, config, slog with request ID, error envelope, graceful shutdown.
-- `GET /api/v1/health`, Makefile, Dockerfile.
+- `GET /api/health`, Makefile, Dockerfile.
 - No Postgres or Redis yet.
 - Done when: server starts, health passes, `go test ./...` passes.
 
