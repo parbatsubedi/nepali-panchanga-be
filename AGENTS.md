@@ -28,6 +28,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Method choice (surya default, drik) | `internal/modules/panchanga/method.go` | B6 |
 | BS calendar engine (Sun, sankranti, month rule) | `internal/engine` | B4 |
 | Check engine against a printed calendar | `cmd/bsverify` | B6 |
+| Research check of the ELP Moon theory (data kept outside the repo) | `cmd/elpcheck` | B6 |
 | Docker | `Dockerfile`, `docker-compose.yml` | B0 |
 | Festival rules and dates | `internal/modules/festivals` (lunar rules in `rules.go`, fixed BS dates in `data/fixed_dates.csv`) | B8 |
 | Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |

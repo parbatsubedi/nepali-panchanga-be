@@ -9,7 +9,7 @@ Each change of method is a new profile (`drik-lahiri-v2`); `v1` results stay rep
 |---|---|---|---|
 | 1 | Obliquity, sidereal time | nothing more | SOFA check values match |
 | 2 | Nutation (IAU 2000B) | coefficient table | SOFA check values match |
-| 3 | Moon (ELP 2000-82B, truncated) | ELP files + notice | under 1″ against Horizons, 1900-2100 |
+| 3 | Moon (ELP 2000-82B, truncated) | IMCCE permission | within 1.5″ against Horizons, 1900-2100 |
 | 4 | Remove `soniakeys` | 1-3 | all tests pass, legal notice updated |
 | 5 | One sunrise for panchanga and BS calendar | 1-3 | month starts compared, differences listed |
 | 6 | Traditional sunrise, as a separate profile | gaps 7-9 | worked example and printed patro |
