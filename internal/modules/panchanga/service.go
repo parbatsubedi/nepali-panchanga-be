@@ -9,6 +9,7 @@ import (
 
 	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/element"
+	"nepali-panchanga-be/internal/modules/graha"
 	"nepali-panchanga-be/internal/modules/karana"
 	"nepali-panchanga-be/internal/modules/nakshatra"
 	"nepali-panchanga-be/internal/modules/rashi"
@@ -55,18 +56,22 @@ type Elements struct {
 // Day is the panchanga of one local civil date, sunrise to next sunrise. The
 // first entry of each element list is the one in force at sunrise (udaya).
 type Day struct {
-	Date        string              `json:"date"`
-	Vara        Name                `json:"vara"`
-	Sunrise     time.Time           `json:"sunrise"`
-	Sunset      time.Time           `json:"sunset"`
-	NextSunrise time.Time           `json:"next_sunrise"`
-	Moonrise    *time.Time          `json:"moonrise"`
-	Moonset     *time.Time          `json:"moonset"`
-	Elements    Elements            `json:"elements"`
-	Longitudes  Longitudes          `json:"longitudes_at_sunrise"` // of the method
-	Degrees     Degrees             `json:"degrees_at_sunrise"`    // drik
-	Profile     string              `json:"-"`
-	AtSunrise   astronomy.Positions `json:"-"`
+	Date        string     `json:"date"`
+	Vara        Name       `json:"vara"`
+	Sunrise     time.Time  `json:"sunrise"`
+	Sunset      time.Time  `json:"sunset"`
+	NextSunrise time.Time  `json:"next_sunrise"`
+	Moonrise    *time.Time `json:"moonrise"`
+	Moonset     *time.Time `json:"moonset"`
+	Elements    Elements   `json:"elements"`
+	Longitudes  Longitudes `json:"longitudes_at_sunrise"` // of the method
+	Degrees     Degrees    `json:"degrees_at_sunrise"`    // drik
+	// TithiTimeline is every drik tithi from sunrise to the next sunrise,
+	// without a gap. Elements.Tithi keeps the method's own list.
+	TithiTimeline []Element           `json:"tithi_timeline"`
+	Grahas        []graha.Graha       `json:"grahas_at_sunrise"`
+	Profile       string              `json:"-"`
+	AtSunrise     astronomy.Positions `json:"-"`
 }
 
 // Instant is the panchanga in force at one instant.
@@ -127,6 +132,10 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 	}
 	out.NextSunrise = nextSunrise.In(loc.Zone)
 	out.Degrees = DegreesOf(out.AtSunrise)
+	out.Grahas = graha.Positions(out.AtSunrise)
+	if out.TithiTimeline, err = s.tithiTimeline(sunrise, nextSunrise, loc.Zone); err != nil {
+		return Day{}, err
+	}
 	out.Longitudes, out.Profile = s.e.at(astronomy.JDE(sunrise)), s.e.profile()
 	moonrise, moonset := s.e.events(start, start.AddDate(0, 0, 1), loc, true)
 	out.Moonrise, out.Moonset = inZone(moonrise, loc.Zone), inZone(moonset, loc.Zone)
@@ -210,6 +219,19 @@ func (s *Service) Elements(ctx context.Context, from, to time.Time, zone *time.L
 			el.Start, el.End = sp.Start.In(zone), sp.End.In(zone)
 			*item.dst = append(*item.dst, el)
 		}
+	}
+	return out, nil
+}
+
+func (s *Service) tithiTimeline(from, to time.Time, zone *time.Location) ([]Element, error) {
+	spans, err := engine{s.e.astro, Drik}.solver().Spans(tithi.Kind, from, to)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Element, len(spans))
+	for i, sp := range spans {
+		out[i] = tithi.Kind.Label(sp.Index)
+		out[i].Start, out[i].End = sp.Start.In(zone), sp.End.In(zone)
 	}
 	return out, nil
 }

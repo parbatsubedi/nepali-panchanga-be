@@ -1,7 +1,7 @@
 # Backend roadmap
 
 Backend first. Frontend work starts after B5. Each phase ends runnable and tested.
-Status: B0, B1, B2, B4, B5 done. B3 (graha) not started. B6 started: the traditional
+Status: B0, B1, B2, B4, B5 done. B3 (graha) partly: Sun, Moon, Rahu, Ketu, lagna; no planets. B6 started: the traditional
 method is the default. B8 started: festival rules. B4 is calculated by
 `internal/engine`; PostgreSQL waits until verified corrections need storing.
 

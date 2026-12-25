@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: PatroSetu API
-  version: 0.6.0
+  version: 0.7.0
 servers:
   - url: /api
 paths:
@@ -50,7 +50,8 @@ paths:
       responses:
         "200":
           description: >
-            data has date, vara, sunrise, sunset, next_sunrise, moonrise and
+            data has date, vara, sunrise, sunset, next_sunrise, tithi_timeline (every modern tithi from sunrise to
+            next sunrise), grahas_at_sunrise, moonrise and
             moonset (null when none that day), elements and degrees_at_sunrise.
             The first entry of each element list is in force at sunrise.
           content:
@@ -71,6 +72,17 @@ paths:
                       elements: { $ref: "#/components/schemas/Elements" }
                       degrees_at_sunrise: { $ref: "#/components/schemas/Degrees" }
         "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
+  /graha:
+    get:
+      summary: Sun, Moon, Rahu, Ketu and lagna at an instant (modern; no planets yet)
+      parameters:
+        - { name: at, in: query, schema: { type: string, format: date-time }, description: RFC 3339, default now }
+        - { name: lat, in: query, schema: { type: number }, description: with lon and tz, or none for Kathmandu }
+        - { name: lon, in: query, schema: { type: number } }
+        - { name: tz, in: query, schema: { type: string } }
+      responses:
+        "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, retrograde)" }
+        "400": { description: bad instant, location or year }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant

@@ -28,6 +28,7 @@ func New(svc *panchanga.Service) *Handler { return &Handler{svc} }
 func (h *Handler) Register(r gin.IRouter) {
 	r.GET("/panchanga/day", h.day)
 	r.GET("/panchanga/at", h.at)
+	r.GET("/graha", h.graha)
 }
 
 type LocationDTO struct {
@@ -143,4 +144,28 @@ func (h *Handler) at(c *gin.Context) {
 		Elements   panchanga.Elements   `json:"elements"`
 		Degrees    panchanga.Degrees    `json:"degrees"`
 	}{in.Longitudes, at.In(loc.Zone), in.Vara, in.Elements, panchanga.DegreesOf(in.Positions)}, meta(in.Profile, in.Positions, dto))
+}
+
+func (h *Handler) graha(c *gin.Context) {
+	loc, dto, ok := Location(c)
+	if !ok {
+		response.Fail(c, http.StatusBadRequest, "INVALID_LOCATION", BadLocation)
+		return
+	}
+	at := time.Now()
+	if raw, given := c.GetQuery("at"); given {
+		var err error
+		if at, err = time.Parse(time.RFC3339, raw); err != nil {
+			response.Fail(c, http.StatusBadRequest, "INVALID_INSTANT", "at must be RFC 3339 (encode + as %2B)")
+			return
+		}
+	}
+	sky, err := h.svc.Grahas(at, loc)
+	if err != nil {
+		Fail(c, err)
+		return
+	}
+	response.OK(c, http.StatusOK, "Calculation successful", sky, map[string]any{
+		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion, "location": dto,
+	})
 }
