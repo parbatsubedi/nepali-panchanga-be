@@ -30,23 +30,20 @@ optionally with `lat`, `lon`, `tz`. Dates are AD until the BS calendar (B4).
 - `GET /api/patro/month?year=2083&month=1`
 - `GET /api/patro/year?year=2083`
 
-BS years 1975-2100. 2084 on are calculated by `go run ./cmd/bsgen`, not
-published, and marked provisional. Events, muhurta and the printed
-panchanga exist for 2083 only, credit मिति (Yarsa Himalaya), CC BY 4.0.
+BS years 1975-2100 are calculated by `internal/engine` (Surya Siddhanta sankranti and a civil
+month-start rule, `docs/mathematics/bs-conversion.md`). All are provisional: none has been verified
+against an official calendar. Published events, holidays and muhurta are not included.
 
 ## Festivals
-`festivals` is calculated from rules for every year; `events` is the published
-2083 list. Rules are reckoned at Kathmandu with the Surya method and do not say
-which days are government holidays. They match 57 of 57 shared names in 2083
-(tuned on that year) and all 83 dates sampled from Hamro Patro for 2080-2082 (one rule was
-adjusted on them). Fixed-date observances are rows in
+`festivals` is calculated from rules for every year. Rules are reckoned at Kathmandu with the Surya
+method and do not say which days are government holidays. Fixed-date observances are rows in
 `internal/modules/festivals/data/fixed_dates.csv`.
 
 ## Calculation methods
 `method=surya` (default) is Surya Siddhanta with bija: tithi, nakshatra, yoga,
-karana, rashi and lunar month. It reproduces the published 2083 tithi. `method=drik`
+karana, rashi and lunar month. `method=drik`
 uses modern apparent positions. Sunrise, sunset, moonrise and `degrees` are
-always drik. See `docs/validation/method-comparison.md`.
+always drik.
 
 ## Limitations
 - Not verified against any official Nepali Panchanga.

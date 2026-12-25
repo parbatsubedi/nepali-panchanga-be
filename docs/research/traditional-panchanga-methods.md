@@ -15,7 +15,6 @@
 | Revolutions, civil days, epicycles | Match S1 |
 | Moon apsis bija −4 | Now sourced (was uncited) |
 | Sines | Code uses modern sine; the text prescribes its table. Effect on month starts: none seen |
-| Sun apsis at epoch | Code 77.12°, derivation gives 77.130°. Small, but should be corrected in a new profile |
+| Sun apsis at epoch | This profile has 77.12°; derivation gives 77.130° (used by `internal/engine`). Correct in a new profile |
 | Moon apsis at epoch 90° with bija | Not re-derived |
 | Ujjain longitude 75.7683° | Source not recorded |
-| Agreement with S9 (2083 tithi) | 365/365 udaya tithi; one year, third-party copy, constants chosen knowing it |

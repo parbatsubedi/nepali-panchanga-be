@@ -8,8 +8,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/soniakeys/meeus/v3/julian"
-
+	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/calendar"
 	"nepali-panchanga-be/internal/modules/panchanga"
 )
@@ -64,7 +63,7 @@ func (s *Service) Scan() *Scan {
 
 // key numbers a civil date.
 func key(d time.Time) int {
-	return int(julian.TimeToJD(d))
+	return int(astronomy.JulianDay(d))
 }
 
 func (c *Scan) sunOn(d time.Time) (sunTimes, error) {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nepali-panchanga-be/internal/engine"
 	"nepali-panchanga-be/internal/modules/calendar"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
@@ -30,7 +31,7 @@ func (h *Handler) Register(r gin.IRouter) {
 }
 
 func meta(extra map[string]any) map[string]any {
-	m := map[string]any{"attribution": patro.Attribution}
+	m := map[string]any{}
 	for k, v := range patro.Profile() {
 		m[k] = v
 	}
@@ -100,7 +101,8 @@ func (h *Handler) convert(c *gin.Context) {
 		"weekday": int(ad.Weekday()),
 	}, map[string]any{
 		"calendar_status": year.Status, "source": year.Source, "note": year.Note,
-		"dataset_version": calendar.DatasetVersion,
+		"calendar_rule_version":   engine.RuleVersion,
+		"boundary_margin_minutes": year.Margin[bs.Month-1],
 	})
 }
 

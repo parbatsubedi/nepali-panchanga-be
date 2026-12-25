@@ -34,7 +34,7 @@ func TestKnownDates(t *testing.T) {
 	}
 }
 
-// Every day in the dataset round-trips and follows the one before.
+// Every day in the range round-trips and follows the one before.
 func TestEveryDayRoundTrips(t *testing.T) {
 	c := load(t)
 	first, last := c.Range()
@@ -85,11 +85,12 @@ func TestInvalid(t *testing.T) {
 	}
 }
 
+// Nothing is confirmed by a primary publication yet.
 func TestStatus(t *testing.T) {
 	c := load(t)
-	for year, want := range map[int]string{2004: "disputed", 2083: "verified", 2084: "provisional", 2100: "provisional"} {
-		if y, _ := c.Year(year); y.Status != want {
-			t.Errorf("%d: %s, want %s", year, y.Status, want)
+	for _, year := range []int{1975, 2083, 2100} {
+		if y, _ := c.Year(year); y.Status != "provisional" {
+			t.Errorf("%d: %s", year, y.Status)
 		}
 	}
 }

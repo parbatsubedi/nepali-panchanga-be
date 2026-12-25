@@ -19,23 +19,21 @@ Epicycle `p = 14 - |sin(L-A)|/3` degrees; `λ = L - asin(p/360 × sin(L-A))`, si
 
 Sunrise/sunset: Kathmandu 27.7172 N 85.324 E, low-precision solar formula (a few minutes).
 
-## Conversion (needs a table `F(y,m)`)
-- AD→BS: last `(y,m)` with `F ≤ date`; day = date − F + 1. BS→AD: `F(y,m) + day − 1`, reject day > length.
-- Table order of authority: primary publication > verified secondary > computed (`provisional`).
-- Each row: value, source ID, status, dataset version, rule version, margin in minutes.
+## Conversion
+- AD→BS: last month start `≤ date`; day = date − start + 1. BS→AD: start + day − 1; reject day > length.
+- Years 1975-2100. Every year is `provisional`, with its rule version and each month's margin in minutes.
 
 ## Accuracy and limits
-1295/1308 (1975-2083), 988/996 (2001-2083), 168/168 (2070-2083), 36/36 (2081-2083).
-The 13 misses are all within 25 minutes of a boundary. The shape of the rule was first noticed in the same
-data and then found stated in S5, so these figures are not an out-of-sample test.
-Valid test ahead: a printed calendar we have not used, above all the nine dates in the discrepancy report.
+Not verified against a primary publication (see `../validation/verification.md`). While the rule was
+being found it was compared with a third-party month table, since removed: 1293 of 1308 month starts
+agreed for BS 1975-2083 and all 168 for 2070-2083. The rule's shape was first noticed in that
+comparison and then found stated in S5, so this is not an independent test.
 
-## Verification and tests
-`go run ./cmd/monthrules` (package `internal/research/monthrules`) is written from S1 and shares no code
-with the engine. Its cases are in `tests/unit/research`.
-Cases: 2082 Magh 1 = 2026-01-15 (sankranti 21:10 on the 14th, after sunset);
-2078 Shrawan 1 = 2021-07-16 (sankranti 04:59 on the 17th, before sunrise); 2083-01-01 = 2026-04-14.
+## Implementation and tests
+`internal/engine`: standard library only. `sun.go` (longitude, sankranti), `civil.go` (sunrise, sunset,
+month-start rule), `calendar.go` (years). Cases in `tests/unit/engine`: 2082 Magh 1 = 2026-01-15
+(sankranti after sunset); 2078 Shrawan 1 = 2021-07-16 (before sunrise); 2083-01-01 = 2026-04-14.
 
-## Proposed module (not to be built before review)
-`internal/engine/{ephemeris (per profile), sankranti, civilrule (versioned), calendar (published + computed),
-provenance}`; pure Go, no Gin or database imports; the current modules move onto it only once it passes.
+## Limits
+Sunrise and sunset use a low-precision formula (a few minutes). The sankranti is Surya Siddhanta
+without a documented local-time (deshantara) convention beyond Ujjain mean time.

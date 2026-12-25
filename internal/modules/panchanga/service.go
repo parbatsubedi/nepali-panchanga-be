@@ -81,15 +81,6 @@ type Service struct{ e engine }
 // NewService uses the Surya method; see WithMethod.
 func NewService(a *astronomy.Service) *Service { return &Service{engine{a, Surya}} }
 
-// NextSankranti returns when the Sun next enters a rashi after an instant.
-func (s *Service) NextSankranti(after time.Time) (time.Time, error) {
-	if err := checkRange(after.UTC().Year()); err != nil {
-		return time.Time{}, err
-	}
-	sp, err := s.e.spanAt(sunRashiKind, after)
-	return sp.end, err
-}
-
 func checkRange(year int) error {
 	if year < astronomy.MinYear || year > astronomy.MaxYear {
 		return astronomy.ErrOutOfRange

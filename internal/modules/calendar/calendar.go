@@ -1,27 +1,29 @@
-// Package calendar converts between Bikram Sambat and Gregorian civil dates
-// from a versioned table of month lengths. It is pure domain code.
+// Package calendar converts between Bikram Sambat and Gregorian civil dates,
+// using the month lengths calculated by the engine. It is pure domain code.
 package calendar
 
 import (
-	_ "embed"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"nepali-panchanga-be/internal/engine"
 )
 
-// DatasetVersion changes with any change to data/bs_years.csv.
-const DatasetVersion = "2026.12.1"
+// Every value is calculated and unconfirmed by a primary publication, so every
+// year is provisional.
+const (
+	Status = "provisional"
+	Source = "engine"
+	Note   = "calculated, not checked against an official calendar; a month boundary may differ by one day"
+)
 
 var (
-	ErrOutOfRange  = errors.New("date is outside the BS years in the dataset")
+	ErrOutOfRange  = errors.New("date is outside the supported BS years")
 	ErrInvalidDate = errors.New("invalid BS date")
 )
-
-//go:embed data/bs_years.csv
-var data string
 
 // Date is a BS civil date.
 type Date struct {
@@ -49,12 +51,13 @@ func Parse(s string) (Date, error) {
 	return Date{n[0], n[1], n[2]}, nil
 }
 
-// Year is one row of the dataset.
+// Year is one BS year.
 type Year struct {
 	Year   int
 	Start  time.Time // AD date of 1 Baisakh, at 00:00 UTC
 	Months [12]int   // days in each month
-	Status string    // verified, consensus, disputed or provisional
+	Margin [12]int   // minutes between each month's sankranti and its boundary
+	Status string
 	Source string
 	Note   string
 }
@@ -86,46 +89,15 @@ var MonthNames = [12][2]string{
 // Calendar is immutable after New and safe for concurrent use.
 type Calendar struct{ years []Year }
 
-func New() (*Calendar, error) { return parse(data) }
-
-// parse rejects a table with gaps, broken chaining or impossible lengths.
-func parse(table string) (*Calendar, error) {
-	rows, err := csv.NewReader(strings.NewReader(table)).ReadAll()
-	if err != nil || len(rows) < 2 {
-		return nil, fmt.Errorf("bs dataset: %d rows: %w", len(rows), err)
+// New calculates every supported year; it takes a few milliseconds.
+func New() (*Calendar, error) {
+	years, err := engine.Years(engine.MinYear, engine.MaxYear)
+	if err != nil {
+		return nil, err
 	}
 	c := &Calendar{}
-	for _, r := range rows[1:] {
-		if len(r) != 17 {
-			return nil, fmt.Errorf("bs dataset: bad row %v", r)
-		}
-		y := Year{Status: r[14], Source: r[15], Note: r[16]}
-		if y.Year, err = strconv.Atoi(r[0]); err != nil {
-			return nil, fmt.Errorf("bs dataset: year %q: %w", r[0], err)
-		}
-		if y.Start, err = time.Parse(time.DateOnly, r[1]); err != nil {
-			return nil, fmt.Errorf("bs dataset %d: %w", y.Year, err)
-		}
-		for i := range y.Months {
-			if y.Months[i], err = strconv.Atoi(r[2+i]); err != nil || y.Months[i] < 29 || y.Months[i] > 32 {
-				return nil, fmt.Errorf("bs dataset %d: month %d is %q", y.Year, i+1, r[2+i])
-			}
-		}
-		switch y.Status {
-		case "verified", "consensus", "disputed", "provisional":
-		default:
-			return nil, fmt.Errorf("bs dataset %d: status %q", y.Year, y.Status)
-		}
-		if d := y.Days(); d != 365 && d != 366 {
-			return nil, fmt.Errorf("bs dataset %d: %d days", y.Year, d)
-		}
-		if n := len(c.years); n > 0 {
-			prev := c.years[n-1]
-			if y.Year != prev.Year+1 || !y.Start.Equal(prev.Start.AddDate(0, 0, prev.Days())) {
-				return nil, fmt.Errorf("bs dataset %d: does not follow %d", y.Year, prev.Year)
-			}
-		}
-		c.years = append(c.years, y)
+	for _, y := range years {
+		c.years = append(c.years, Year{y.Year, y.Start, y.Months, y.Margin, Status, Source, Note})
 	}
 	return c, nil
 }

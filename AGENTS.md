@@ -26,14 +26,14 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Day and instant endpoints | `internal/modules/panchanga/httpapi` | B2 |
 | Surya Siddhanta longitudes | `internal/modules/astronomy/suryasiddhanta` | B6 |
 | Method choice (surya default, drik) | `internal/modules/panchanga/method.go` | B6 |
-| Future BS years | `internal/modules/projection`, `cmd/bsgen` | B4 |
+| BS calendar engine (Sun, sankranti, month rule) | `internal/engine` | B4 |
+| Check engine against a printed calendar | `cmd/bsverify` | B6 |
 | Docker | `Dockerfile`, `docker-compose.yml` | B0 |
 | Festival rules and dates | `internal/modules/festivals` (lunar rules in `rules.go`, fixed BS dates in `data/fixed_dates.csv`) | B8 |
 | Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
-| Patro day/month/year, eras, published 2083 data | `internal/modules/patro` | B5 |
+| Patro day/month/year, eras | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
-| BS data source research | `docs/research/bs-data-sources.md` | B4 |
-| BS dataset and AD↔BS conversion | `internal/modules/calendar` | B4 |
+| AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |
 | Location | `internal/modules/location` | B5 |
 
 ## Commands
@@ -53,6 +53,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - No AI attribution in commits.
 
 ## Research
-`docs/research/` (sources, BS calendar, methods, datasets, open questions), `docs/mathematics/bs-conversion.md`,
-`docs/validation/` (discrepancy report). Month-rule check: `go run ./cmd/monthrules`
-(`internal/research/monthrules`, research only). Go only: no scripts in other languages in the repo.
+`docs/research/` (sources, BS calendar, methods, open questions), `docs/mathematics/bs-conversion.md`,
+`docs/validation/verification.md`. Go only: no scripts in other languages in the repo.
+No third-party calendar data or code as authority; `soniakeys/meeus` remains only in
+`astronomy/meeus` until replaced.

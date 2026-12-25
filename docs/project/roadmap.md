@@ -2,8 +2,8 @@
 
 Backend first. Frontend work starts after B5. Each phase ends runnable and tested.
 Status: B0, B1, B2, B4, B5 done. B3 (graha) not started. B6 started: the traditional
-method is the default. B8 started: festival rules. B4 data is a versioned
-file built into the binary; PostgreSQL waits until runtime corrections are needed.
+method is the default. B8 started: festival rules. B4 is calculated by
+`internal/engine`; PostgreSQL waits until verified corrections need storing.
 
 ## B0: Skeleton
 - Go module, Gin, config, slog with request ID, error envelope, graceful shutdown.

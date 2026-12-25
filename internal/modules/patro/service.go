@@ -1,11 +1,12 @@
-// Package patro joins the BS calendar, the calculated panchanga and published
-// data into day, month and year views. It is pure domain code.
+// Package patro joins the BS calendar, the panchanga and the festivals into day,
+// month and year views. Everything in them is calculated. It is pure domain code.
 package patro
 
 import (
 	"context"
 	"time"
 
+	"nepali-panchanga-be/internal/engine"
 	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/calendar"
 	"nepali-panchanga-be/internal/modules/festivals"
@@ -15,20 +16,15 @@ import (
 type Service struct {
 	cal       *calendar.Calendar
 	panchanga *panchanga.Service
-	published published
 	festivals *festivals.Service
 }
 
 func NewService(cal *calendar.Calendar, p *panchanga.Service) (*Service, error) {
-	pub, err := loadPublished()
-	if err != nil {
-		return nil, err
-	}
 	fest, err := festivals.NewService(cal, p)
 	if err != nil {
 		return nil, err
 	}
-	return &Service{cal, p, pub, fest}, nil
+	return &Service{cal, p, fest}, nil
 }
 
 // BSDate is a BS date with its names.
@@ -52,11 +48,7 @@ type Day struct {
 	Eras       Eras                 `json:"eras"`
 	LunarMonth panchanga.LunarMonth `json:"lunar_month"`
 	Panchanga  panchanga.Day        `json:"panchanga"`
-	Events     []Event              `json:"events"`     // published
-	Festivals  []festivals.Festival `json:"festivals"`  // calculated from rules
-	Holiday    bool                 `json:"is_holiday"` // a published holiday, not the weekly one
-	Muhurta    []string             `json:"muhurta"`
-	Published  *Published           `json:"published"`
+	Festivals  []festivals.Festival `json:"festivals"` // from rules
 }
 
 func bsDate(d calendar.Date) BSDate {
@@ -81,7 +73,7 @@ func (s *Service) WithMethod(m panchanga.Method) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Service{s.cal, p, s.published, s.festivals}, nil
+	return &Service{s.cal, p, s.festivals}, nil
 }
 
 // Day returns the patro of an AD civil date.
@@ -109,21 +101,9 @@ func (s *Service) day(ctx context.Context, ad time.Time, loc panchanga.Location,
 	out := Day{
 		BS: bsDate(bs), AD: p.Date, Status: year.Status,
 		Eras: eras(bs.Year, ad, month), LunarMonth: month, Panchanga: p,
-		Events: []Event{}, Muhurta: []string{},
 	}
 	if out.Festivals, err = scan.On(ctx, ad); err != nil {
 		return Day{}, err
-	}
-	if bs.Year == publishedYear {
-		k := dayKey{bs.Month, bs.Day}
-		out.Events = append(out.Events, s.published.events[k]...)
-		out.Muhurta = append(out.Muhurta, s.published.muhurta[k]...)
-		if v, ok := s.published.panchanga[k]; ok {
-			out.Published = &v
-		}
-	}
-	for _, e := range out.Events {
-		out.Holiday = out.Holiday || e.Holiday
 	}
 	return out, nil
 }
@@ -174,12 +154,6 @@ func (s *Service) Month(ctx context.Context, bsYear, bsMonth int, loc panchanga.
 	return out, nil
 }
 
-// DatedEvent is a published event with its BS date.
-type DatedEvent struct {
-	Date string `json:"date"`
-	Event
-}
-
 type Year struct {
 	Year      int             `json:"year"`
 	Status    string          `json:"calendar_status"`
@@ -188,9 +162,8 @@ type Year struct {
 	Days      int             `json:"days"`
 	Shaka     int             `json:"shaka_samvat"`
 	Months    []Month         `json:"months"`
-	Events    []DatedEvent    `json:"events"`
 	Festivals []DatedFestival `json:"festivals"`
-	Dataset   string          `json:"dataset_version"`
+	Rule      string          `json:"calendar_rule_version"`
 }
 
 // DatedFestival is a calculated festival with its date.
@@ -200,8 +173,7 @@ type DatedFestival struct {
 	festivals.Festival
 }
 
-// Year returns the month layout, the calculated festivals and the published
-// events of a BS year.
+// Year returns the month layout and the festivals of a BS year.
 func (s *Service) Year(ctx context.Context, bsYear int) (Year, error) {
 	y, err := s.cal.Year(bsYear)
 	if err != nil {
@@ -209,7 +181,7 @@ func (s *Service) Year(ctx context.Context, bsYear int) (Year, error) {
 	}
 	out := Year{
 		Year: y.Year, Status: y.Status, Source: y.Source, Note: y.Note, Days: y.Days(),
-		Shaka: y.Year - 135, Events: []DatedEvent{}, Dataset: calendar.DatasetVersion,
+		Shaka: y.Year - 135, Rule: engine.RuleVersion,
 	}
 	scan := s.festivals.Scan()
 	out.Festivals = []DatedFestival{}
@@ -229,14 +201,6 @@ func (s *Service) Year(ctx context.Context, bsYear int) (Year, error) {
 	}
 	for m := 1; m <= 12; m++ {
 		out.Months = append(out.Months, month(y, m))
-		if y.Year != publishedYear {
-			continue
-		}
-		for d := 1; d <= y.Months[m-1]; d++ {
-			for _, e := range s.published.events[dayKey{m, d}] {
-				out.Events = append(out.Events, DatedEvent{calendar.Date{Year: y.Year, Month: m, Day: d}.String(), e})
-			}
-		}
 	}
 	return out, nil
 }
@@ -244,7 +208,7 @@ func (s *Service) Year(ctx context.Context, bsYear int) (Year, error) {
 // Profile identifies the methodology behind the calculated values.
 func Profile() map[string]string {
 	return map[string]string{
-		"engine_version": astronomy.EngineVersion, "dataset_version": calendar.DatasetVersion,
+		"engine_version": astronomy.EngineVersion, "calendar_rule_version": engine.RuleVersion,
 		"festival_rules_version": festivals.RulesVersion,
 	}
 }

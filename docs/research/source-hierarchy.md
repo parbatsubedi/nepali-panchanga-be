@@ -14,8 +14,6 @@ Ranks (1 strongest): 1 mathematical publications · 2 official Nepal panchanga p
 | S5 | Himalaya Times, [सौरपद्धतिका सुन्दर पक्ष](https://ehimalayatimes.com/2026/04/437378/) (author not recorded) | 8 | States month-start rules: midnight (miśramāna) in general, special rules for Magh and Shrawan | That the committee applies them | Cite only |
 | S6 | Dharmasindhu essence, ch. 11, [Kanchi Kamakoti Peetham](https://www.kamakoti.org/kamakoti/dharmasindhu/bookview.php?chapnum=11) | 3 (modern summary) | Makara sankranti at night moves the punya day to the next day | Civil day numbering in Nepal | Cite only |
 | S7 | Nepali Wikipedia, विक्रम सम्वत् | 10 | Lead only: solar gate dating adopted under Chandra Shumsher, stated as from 1961 (other pages say 1960) | The date | CC BY-SA |
-| S8 | [sambat](https://github.com/rjach/sambat) month table (in `calendar/data/bs_years.csv`, 1975-2083) | 9 | A working hypothesis for month lengths | Historical authority | Apache-2.0 |
-| S9 | [Miti](https://miti.yarsahimalaya.com) transcription of the 2083 national panchang | 7 | 2083 values to compare against | Not a primary copy | CC BY 4.0, visible credit |
 
 npns.gov.np returned connection resets or HTTP 500; the notices were read on nepalpanchanga.com, which
 carries the committee's name. Confirm that this is its official site.

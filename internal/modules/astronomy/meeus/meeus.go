@@ -105,3 +105,9 @@ func (e *Ephemeris) Nutation(jde float64) float64 {
 	dpsi, _ := nutation.Nutation(jde)
 	return dpsi.Deg()
 }
+
+// Obliquity is the mean obliquity plus nutation in obliquity (Meeus, ch. 22).
+func (e *Ephemeris) Obliquity(jde float64) float64 {
+	_, dEps := nutation.Nutation(jde)
+	return (nutation.MeanObliquity(jde) + dEps).Deg()
+}

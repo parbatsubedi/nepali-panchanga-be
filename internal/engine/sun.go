@@ -1,8 +1,8 @@
-// Package monthrules tests which civil rule turns a Surya Siddhanta sankranti
-// into day 1 of a Nepali month. It is written from the verses (Burgess, ed.
-// Gangooly, Calcutta 1935) and deliberately shares no code with the engine, so
-// that it can check it. Research only: nothing served by the API uses it.
-package monthrules
+// Package engine calculates the Bikram Sambat civil calendar from first
+// principles: the Surya Siddhanta Sun (Burgess, ed. Gangooly, Calcutta 1935)
+// and a civil month-start rule. It reads no calendar dataset and imports
+// nothing outside the standard library. See docs/mathematics/bs-conversion.md.
+package engine
 
 import "math"
 
@@ -12,9 +12,9 @@ const (
 	kaliJD    = 588465.5   // midnight at Ujjain
 	ujjain    = 75.7683    // degrees east
 
-	// The Sun's apsis makes 387 revolutions per kalpa; 1,955,880,000 years had
-	// elapsed when the Kali age began.
-	apsisAtKali = 360 * (0.21425) // fraction of 1955880000*387/4320000000
+	// The Sun's apsis makes 387 revolutions per kalpa (of 4,320,000,000 years);
+	// 1,955,880,000 years had elapsed when the Kali age began.
+	apsisAtKali = 360 * 0.21425 // fraction of 1955880000*387/4320000000
 	apsisPerDay = 387 * 360.0 / (civilDays * 1000.0)
 )
 
@@ -52,31 +52,25 @@ func mod(a, b float64) float64 {
 	return m
 }
 
-// SunLongitude is the true sidereal longitude in degrees. With table false the
-// modern sine replaces the text's table.
-func SunLongitude(jdUT float64, table bool) float64 {
-	days := jdUT + ujjain/360 - kaliJD
+// SunLongitude is the Sun's true sidereal longitude in degrees at a Julian day
+// on the UT scale.
+func SunLongitude(jd float64) float64 {
+	days := jd + ujjain/360 - kaliJD
 	mean := 360 * math.Mod(sunRevs*days/civilDays, 1)
 	anomaly := mean - (apsisAtKali + apsisPerDay*days)
 	// II.34: the epicycle is 14 degrees, 20' less at the odd quadrant ends.
-	var equation float64
-	if table {
-		s := tableSine(anomaly)
-		equation = tableArc((14 - math.Abs(s)/3438/3) * s / 360)
-	} else {
-		s := math.Sin(anomaly * math.Pi / 180)
-		equation = math.Asin((14-math.Abs(s)/3)*s/360) * 180 / math.Pi
-	}
-	return mod(mean-equation, 360)
+	s := tableSine(anomaly)
+	return mod(mean-tableArc((14-math.Abs(s)/3438/3)*s/360), 360)
 }
 
-// Sankranti is the instant (JD UT) within three days of guess at which the Sun
-// enters sign, counted from 0 (Mesha).
-func Sankranti(guess float64, sign int, table bool) float64 {
+// sankranti is the instant within three days of guess at which the Sun enters
+// sign, counted from 0 (Mesha). The Sun gains about a degree a day and never
+// goes back, so bisection finds the only root.
+func sankranti(guess float64, sign int) float64 {
 	lo, hi := guess-3, guess+3
 	for range 40 {
 		mid := (lo + hi) / 2
-		if mod(SunLongitude(mid, table)-30*float64(sign)+180, 360) >= 180 {
+		if mod(SunLongitude(mid)-30*float64(sign)+180, 360) >= 180 {
 			hi = mid
 		} else {
 			lo = mid

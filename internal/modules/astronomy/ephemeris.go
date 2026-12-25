@@ -18,6 +18,8 @@ type Ephemeris interface {
 	Moon(jde float64) Position
 	// Nutation returns the nutation in longitude, in degrees.
 	Nutation(jde float64) float64
+	// Obliquity returns the true obliquity of the ecliptic, in degrees.
+	Obliquity(jde float64) float64
 }
 
 // Normalize reduces an angle in degrees to [0, 360).

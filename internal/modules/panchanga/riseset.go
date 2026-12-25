@@ -4,8 +4,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/soniakeys/meeus/v3/nutation"
-
 	"nepali-panchanga-be/internal/modules/astronomy"
 )
 
@@ -23,9 +21,7 @@ func (e engine) aboveHorizon(at time.Time, loc Location, moon bool) float64 {
 	if moon {
 		body = p.Moon
 	}
-	meanObliquity := nutation.MeanObliquity(p.JulianTT)
-	_, dEps := nutation.Nutation(p.JulianTT)
-	sinE, cosE := math.Sincos((meanObliquity + dEps).Rad())
+	sinE, cosE := math.Sincos(p.Obliquity * rad)
 
 	sinL, cosL := math.Sincos(body.Tropical * rad)
 	sinB, cosB := math.Sincos(body.Latitude * rad)

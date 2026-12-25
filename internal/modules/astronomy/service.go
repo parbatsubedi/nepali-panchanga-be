@@ -34,6 +34,7 @@ type Positions struct {
 	DeltaT    float64 // seconds
 	Ayanamsa  float64 // degrees, mean
 	Nutation  float64 // degrees, in longitude
+	Obliquity float64 // degrees, true
 	Sun       Body
 	Moon      Body
 	Profile   string
@@ -74,7 +75,7 @@ func (s *Service) AtJDE(jde float64) Positions {
 	jd := JulianDay(at)
 	return Positions{
 		Instant: at, JulianUT: jd, JulianTT: jde, DeltaT: (jde - jd) * 86400,
-		Ayanamsa: ayanamsa, Nutation: nutation,
+		Ayanamsa: ayanamsa, Nutation: nutation, Obliquity: s.eph.Obliquity(jde),
 		Sun: body(s.eph.Sun(jde)), Moon: body(s.eph.Moon(jde)),
 		Profile: ProfileID, Engine: EngineVersion, Ephemeris: s.eph.Name(),
 	}

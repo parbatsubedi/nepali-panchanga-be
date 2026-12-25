@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: PatroSetu API
-  version: 0.5.0
+  version: 0.6.0
 servers:
   - url: /api
 paths:
@@ -103,7 +103,7 @@ paths:
         - { $ref: "#/components/parameters/ad" }
         - { $ref: "#/components/parameters/bs" }
       responses:
-        "200": { description: "data: ad, bs, weekday (0 Sunday); meta: calendar_status, source, note, dataset_version" }
+        "200": { description: "data: ad, bs, weekday (0 Sunday); meta: calendar_status, source, note, calendar_rule_version, boundary_margin_minutes" }
         "400": { description: INVALID_DATE or DATE_OUT_OF_RANGE }
   /patro/day:
     get:
@@ -119,9 +119,7 @@ paths:
         "200":
           description: >
             data: bs, ad, calendar_status, eras, lunar_month (amanta, with adhik
-            and kshaya), panchanga (calculated, as /panchanga/day), events (published),
-            festivals (calculated: id, name, name_ne),
-            is_holiday, muhurta, published (printed 2083 panchanga, else null).
+            and kshaya), panchanga (as /panchanga/day), festivals (id, name, name_ne).
         "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
   /patro/month:
     get:
@@ -137,11 +135,11 @@ paths:
         "200": { description: "data: month summary with days, each as /patro/day" }
   /patro/year:
     get:
-      summary: Month layout of a BS year with its published events
+      summary: Month layout and festivals of a BS year
       parameters:
         - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2100 } }
       responses:
-        "200": { description: "data: status, source, days, shaka_samvat, months, festivals (calculated, with date and ad), events (published), dataset_version" }
+        "200": { description: "data: status, source, days, shaka_samvat, months, festivals (with date and ad), calendar_rule_version" }
 components:
   parameters:
     method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set and degrees are always drik" }
