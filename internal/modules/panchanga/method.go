@@ -5,6 +5,7 @@ import (
 
 	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/astronomy/suryasiddhanta"
+	"nepali-panchanga-be/internal/modules/element"
 )
 
 // Method selects how tithi, nakshatra, yoga, karana, rashi and lunar month are
@@ -22,10 +23,9 @@ const (
 var ErrMethod = errors.New("method must be surya or drik")
 
 // Longitudes are the sidereal degrees the elements are derived from.
-type Longitudes struct {
-	Sun  float64 `json:"sun"`
-	Moon float64 `json:"moon"`
-}
+type Longitudes = element.Longitudes
+
+func (e engine) solver() element.Solver { return element.Solver{At: e.at} }
 
 type engine struct {
 	astro  *astronomy.Service
@@ -36,10 +36,10 @@ type engine struct {
 func (e engine) at(jde float64) Longitudes {
 	if e.method == Drik {
 		p := e.astro.AtJDE(jde)
-		return Longitudes{p.Sun.Sidereal, p.Moon.Sidereal}
+		return Longitudes{Sun: p.Sun.Sidereal, Moon: p.Moon.Sidereal}
 	}
 	sun, moon := suryasiddhanta.Longitudes(astronomy.JulianDay(astronomy.TimeFromJDE(jde)))
-	return Longitudes{sun, moon}
+	return Longitudes{Sun: sun, Moon: moon}
 }
 
 func (e engine) profile() string {
@@ -60,18 +60,18 @@ func (s *Service) WithMethod(m Method) (*Service, error) {
 // modernTimes keeps which divisions the method found and replaces their start
 // and end with the drik ones. A traditional tithi name can therefore be listed
 // on a day whose modern times fall just outside it.
-func (s *Service) modernTimes(k kind, spans []span) error {
-	drik := engine{s.e.astro, Drik}
+func (s *Service) modernTimes(k element.Kind, spans []element.Span) error {
+	drik := engine{s.e.astro, Drik}.solver()
 	for i, sp := range spans {
-		start, err := drik.boundary(k, sp.start, float64(sp.index)*k.span)
+		start, err := drik.Boundary(k, sp.Start, float64(sp.Index)*k.Degrees)
 		if err != nil {
 			return err
 		}
-		end, err := drik.boundary(k, sp.end, float64((sp.index+1)%k.count)*k.span)
+		end, err := drik.Boundary(k, sp.End, float64((sp.Index+1)%k.Count)*k.Degrees)
 		if err != nil {
 			return err
 		}
-		spans[i].start, spans[i].end = start, end
+		spans[i].Start, spans[i].End = start, end
 	}
 	return nil
 }

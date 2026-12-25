@@ -1,3 +1,5 @@
+// Package panchanga composes the element modules (tithi, nakshatra, yoga, karana,
+// rashi) with vara, rise and set into a day. It is pure domain code.
 package panchanga
 
 import (
@@ -6,6 +8,12 @@ import (
 	"time"
 
 	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/element"
+	"nepali-panchanga-be/internal/modules/karana"
+	"nepali-panchanga-be/internal/modules/nakshatra"
+	"nepali-panchanga-be/internal/modules/rashi"
+	"nepali-panchanga-be/internal/modules/tithi"
+	"nepali-panchanga-be/internal/modules/yoga"
 )
 
 // MaxLatitude keeps the Sun rising and setting every day.
@@ -31,13 +39,7 @@ func (l Location) validate() error {
 }
 
 // Element is a tithi, nakshatra, yoga, karana or rashi in force.
-type Element struct {
-	Name
-	Paksha *Name     `json:"paksha,omitempty"`
-	Number int       `json:"number,omitempty"` // tithi within its paksha, or nakshatra pada
-	Start  time.Time `json:"start"`
-	End    time.Time `json:"end"`
-}
+type Element = element.Element
 
 // Elements lists, per element, the spans covering a period.
 type Elements struct {
@@ -118,7 +120,7 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 	}
 	out := Day{
 		Date:      start.Format(time.DateOnly),
-		Vara:      named(varaNames, int(start.Weekday())+1),
+		Vara:      element.Named(varaNames, int(start.Weekday())+1),
 		Sunrise:   sunrise.In(loc.Zone),
 		Sunset:    sunset.In(loc.Zone),
 		AtSunrise: s.e.astro.AtJDE(astronomy.JDE(sunrise)),
@@ -149,7 +151,7 @@ func (s *Service) At(ctx context.Context, at time.Time, loc Location) (Instant, 
 	}
 	elements, err := s.Elements(ctx, at, at, loc.Zone)
 	return Instant{
-		Vara:       named(varaNames, int(day.Weekday())+1),
+		Vara:       element.Named(varaNames, int(day.Weekday())+1),
 		Elements:   elements,
 		Positions:  s.e.astro.AtJDE(astronomy.JDE(at)),
 		Longitudes: s.e.at(astronomy.JDE(at)),
@@ -180,71 +182,34 @@ func inZone(t *time.Time, zone *time.Location) *time.Time {
 func (s *Service) Elements(ctx context.Context, from, to time.Time, zone *time.Location) (Elements, error) {
 	var out Elements
 	for _, item := range []struct {
-		dst   *[]Element
-		kind  kind
-		label func(index int) Element
+		dst  *[]Element
+		kind element.Kind
 	}{
-		{&out.Tithi, tithiKind, tithiLabel},
-		{&out.Nakshatra, nakshatraKind, plain(nakshatraNames)},
-		{&out.Pada, padaKind, padaLabel},
-		{&out.Yoga, yogaKind, plain(yogaNames)},
-		{&out.Karana, karanaKind, karanaLabel},
-		{&out.MoonRashi, moonRashiKind, plain(rashiNames)},
-		{&out.SunRashi, sunRashiKind, plain(rashiNames)},
+		{&out.Tithi, tithi.Kind},
+		{&out.Nakshatra, nakshatra.Kind},
+		{&out.Pada, nakshatra.Pada},
+		{&out.Yoga, yoga.Kind},
+		{&out.Karana, karana.Kind},
+		{&out.MoonRashi, rashi.Moon},
+		{&out.SunRashi, rashi.Sun},
 	} {
 		if err := ctx.Err(); err != nil {
 			return Elements{}, err
 		}
-		spans, err := s.e.spans(item.kind, from, to)
+		spans, err := s.e.solver().Spans(item.kind, from, to)
 		if err != nil {
 			return Elements{}, err
 		}
 		if item.dst == &out.Tithi && s.e.method == Surya {
-			if err := s.modernTimes(tithiKind, spans); err != nil {
+			if err := s.modernTimes(tithi.Kind, spans); err != nil {
 				return Elements{}, err
 			}
 		}
 		for _, sp := range spans {
-			el := item.label(sp.index)
-			el.Start, el.End = sp.start.In(zone), sp.end.In(zone)
+			el := item.kind.Label(sp.Index)
+			el.Start, el.End = sp.Start.In(zone), sp.End.In(zone)
 			*item.dst = append(*item.dst, el)
 		}
 	}
 	return out, nil
-}
-
-func plain(table []pair) func(int) Element {
-	return func(i int) Element { return Element{Name: named(table, i+1)} }
-}
-
-// tithiLabel maps index 0-29 to IDs 1-30; the ID 30 is Amavasya.
-func tithiLabel(i int) Element {
-	paksha, number := i/15, i%15+1
-	n := number
-	if i == 29 {
-		n = 16
-	}
-	name := named(tithiNames, n)
-	name.ID = i + 1
-	p := named(pakshaNames, paksha+1)
-	return Element{Name: name, Paksha: &p, Number: number}
-}
-
-// padaLabel names the nakshatra and numbers its quarter.
-func padaLabel(i int) Element {
-	return Element{Name: named(nakshatraNames, i/4+1), Number: i%4 + 1}
-}
-
-// karanaLabel maps the 60 half-tithis to the 11 karanas.
-func karanaLabel(i int) Element {
-	var id int
-	switch {
-	case i == 0:
-		id = 11 // Kimstughna
-	case i >= 57:
-		id = i - 57 + 8 // Shakuni, Chatushpada, Naga
-	default:
-		id = (i-1)%7 + 1
-	}
-	return Element{Name: named(karanaNames, id)}
 }

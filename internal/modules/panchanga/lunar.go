@@ -4,9 +4,12 @@ import (
 	"time"
 
 	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/element"
+	"nepali-panchanga-be/internal/modules/rashi"
+	"nepali-panchanga-be/internal/modules/tithi"
 )
 
-var lunarMonthNames = []pair{
+var lunarMonthNames = []element.Pair{
 	{"Chaitra", "चैत्र"}, {"Vaishakha", "वैशाख"}, {"Jyeshtha", "ज्येष्ठ"}, {"Ashadha", "आषाढ"},
 	{"Shravana", "श्रावण"}, {"Bhadrapada", "भाद्रपद"}, {"Ashwina", "आश्विन"}, {"Kartika", "कार्तिक"},
 	{"Margashirsha", "मार्गशीर्ष"}, {"Pausha", "पौष"}, {"Magha", "माघ"}, {"Phalguna", "फाल्गुन"},
@@ -27,20 +30,20 @@ func (s *Service) LunarMonth(at time.Time, zone *time.Location) (LunarMonth, err
 		return LunarMonth{}, err
 	}
 	day := func(d float64) time.Duration { return time.Duration(d * 24 * float64(time.Hour)) }
-	e := elongation(s.e.at(astronomy.JDE(at)))
-	start, err := s.e.boundary(tithiKind, at.Add(-day(e/tithiKind.rate)), 0)
+	e := tithi.Angle(s.e.at(astronomy.JDE(at)))
+	start, err := s.e.solver().Boundary(tithi.Kind, at.Add(-day(e/tithi.Kind.Rate)), 0)
 	if err != nil {
 		return LunarMonth{}, err
 	}
-	end, err := s.e.boundary(tithiKind, at.Add(day((360-e)/tithiKind.rate)), 0)
+	end, err := s.e.solver().Boundary(tithi.Kind, at.Add(day((360-e)/tithi.Kind.Rate)), 0)
 	if err != nil {
 		return LunarMonth{}, err
 	}
-	from, to := s.e.index(sunRashiKind, start), s.e.index(sunRashiKind, end)
+	from, to := s.e.solver().Index(rashi.Sun, start), s.e.solver().Index(rashi.Sun, end)
 	passed := (to - from + 12) % 12
 	// The Sun in Meena (11) at the opening new moon gives Chaitra (0).
 	return LunarMonth{
-		Name:  named(lunarMonthNames, (from+1)%12+1),
+		Name:  element.Named(lunarMonthNames, (from+1)%12+1),
 		Adhik: passed == 0, Kshaya: passed == 2,
 		Start: start.In(zone), End: end.In(zone),
 	}, nil
@@ -51,5 +54,5 @@ func (s *Service) TithiID(at time.Time) (int, error) {
 	if err := checkRange(at.UTC().Year()); err != nil {
 		return 0, err
 	}
-	return s.e.index(tithiKind, at) + 1, nil
+	return s.e.solver().Index(tithi.Kind, at) + 1, nil
 }
