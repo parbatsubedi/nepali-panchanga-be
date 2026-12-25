@@ -13,7 +13,7 @@ import (
 	"github.com/soniakeys/meeus/v3/moonposition"
 	"github.com/soniakeys/meeus/v3/nutation"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy"
 )
 
 //go:embed data/VSOP87D.ear

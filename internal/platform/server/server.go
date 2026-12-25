@@ -11,8 +11,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/middleware"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/response"
+	"nepali-panchanga-be/internal/platform/middleware"
+	"nepali-panchanga-be/internal/platform/response"
 )
 
 // Module registers its routes under /api.

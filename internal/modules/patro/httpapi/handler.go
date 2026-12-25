@@ -9,10 +9,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
-	panchangaapi "github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga/httpapi"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/patro"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/response"
+	"nepali-panchanga-be/internal/modules/calendar"
+	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
+	"nepali-panchanga-be/internal/modules/patro"
+	"nepali-panchanga-be/internal/platform/response"
 )
 
 type Handler struct {

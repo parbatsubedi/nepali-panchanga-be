@@ -3,8 +3,8 @@ package panchanga
 import (
 	"errors"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/suryasiddhanta"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/suryasiddhanta"
 )
 
 // Method selects how tithi, nakshatra, yoga, karana, rashi and lunar month are

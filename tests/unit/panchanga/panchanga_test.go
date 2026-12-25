@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/panchanga"
 )
 
 var npt = time.FixedZone("NPT", 5*3600+45*60)

@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/calendar"
 )
 
 func load(t *testing.T) *calendar.Calendar {

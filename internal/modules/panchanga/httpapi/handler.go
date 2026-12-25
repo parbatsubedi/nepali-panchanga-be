@@ -12,9 +12,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/response"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/panchanga"
+	"nepali-panchanga-be/internal/platform/response"
 )
 
 var kathmandu = struct {

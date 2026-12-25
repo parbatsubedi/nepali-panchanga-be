@@ -7,7 +7,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy"
 )
 
 // kind describes an element as equal divisions of an ever-increasing angle.

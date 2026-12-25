@@ -8,11 +8,11 @@ import (
 	"log"
 	"os"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/projection"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/panchanga"
+	"nepali-panchanga-be/internal/modules/projection"
 )
 
 const first, last = 2084, 2100

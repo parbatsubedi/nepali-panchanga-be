@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
 )
 
 func TestAgainstHorizons(t *testing.T) {

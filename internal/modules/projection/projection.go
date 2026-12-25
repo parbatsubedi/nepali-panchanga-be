@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
+	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/panchanga"
 )
 
 const (

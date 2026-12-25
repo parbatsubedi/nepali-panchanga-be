@@ -3,7 +3,7 @@ package panchanga
 import (
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy"
 )
 
 var lunarMonthNames = []pair{

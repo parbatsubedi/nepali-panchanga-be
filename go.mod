@@ -1,4 +1,4 @@
-module github.com/parbatsubedi/nepali-panchanga-be
+module nepali-panchanga-be
 
 go 1.26.3
 

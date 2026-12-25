@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
 )
 
 func near(t *testing.T, what string, got, want, tol float64) {

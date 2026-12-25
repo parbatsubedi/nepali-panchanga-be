@@ -11,15 +11,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/httpapi"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
-	panchangaapi "github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga/httpapi"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/patro"
-	patroapi "github.com/parbatsubedi/nepali-panchanga-be/internal/modules/patro/httpapi"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/server"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/httpapi"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/panchanga"
+	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
+	"nepali-panchanga-be/internal/modules/patro"
+	patroapi "nepali-panchanga-be/internal/modules/patro/httpapi"
+	"nepali-panchanga-be/internal/platform/server"
 )
 
 var discard = slog.New(slog.NewTextHandler(io.Discard, nil))

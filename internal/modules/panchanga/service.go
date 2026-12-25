@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy"
 )
 
 // MaxLatitude keeps the Sun rising and setting every day.

@@ -11,7 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/platform/response"
+	"nepali-panchanga-be/internal/platform/response"
 )
 
 const (

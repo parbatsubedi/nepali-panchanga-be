@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/astronomy/meeus"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/calendar"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/panchanga"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/patro"
-	"github.com/parbatsubedi/nepali-panchanga-be/internal/modules/projection"
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/astronomy/meeus"
+	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/panchanga"
+	"nepali-panchanga-be/internal/modules/patro"
+	"nepali-panchanga-be/internal/modules/projection"
 )
 
 var ktm = panchanga.Location{Latitude: 27.7172, Longitude: 85.3240, Zone: time.FixedZone("NPT", 5*3600+45*60)}
