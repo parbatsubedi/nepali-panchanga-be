@@ -68,6 +68,10 @@ type Udaya struct {
 	Tithi     Lasting `json:"tithi"`
 	Nakshatra Lasting `json:"nakshatra"`
 	Yoga      Lasting `json:"yoga"`
+	// Those that follow the sunrise tithi and nakshatra.
+	NextTithi       element.Name  `json:"next_tithi"`
+	NextTithiPaksha *element.Name `json:"next_tithi_paksha"`
+	NextNakshatra   element.Name  `json:"next_nakshatra"`
 }
 
 // GhatiPala is a duration in the traditional units: 60 pala make a ghati of 24
@@ -139,7 +143,22 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 		return Kundali{}, err
 	}
 	lasting := func(e panchanga.Element) Lasting { return Lasting{e, ghatiPala(e.End.Sub(*rise))} }
-	out.Udaya = Udaya{lasting(dawn.Elements.Tithi[0]), lasting(dawn.Elements.Nakshatra[0]), lasting(dawn.Elements.Yoga[0])}
+	following := func(e panchanga.Element) (panchanga.Elements, error) {
+		in, err := drik.At(ctx, e.End.Add(time.Minute), loc)
+		return in.Elements, err
+	}
+	afterTithi, err := following(dawn.Elements.Tithi[0])
+	if err != nil {
+		return Kundali{}, err
+	}
+	afterStar, err := following(dawn.Elements.Nakshatra[0])
+	if err != nil {
+		return Kundali{}, err
+	}
+	out.Udaya = Udaya{
+		Tithi: lasting(dawn.Elements.Tithi[0]), Nakshatra: lasting(dawn.Elements.Nakshatra[0]), Yoga: lasting(dawn.Elements.Yoga[0]),
+		NextTithi: afterTithi.Tithi[0].Name, NextTithiPaksha: afterTithi.Tithi[0].Paksha, NextNakshatra: afterStar.Nakshatra[0].Name,
+	}
 	out.Bhukta, out.Bhabhoga = ghatiPala(birth.Sub(star.Start)), ghatiPala(star.End.Sub(star.Start))
 	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
 		return Kundali{}, err

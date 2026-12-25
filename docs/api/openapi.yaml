@@ -101,7 +101,7 @@ paths:
                 lon: { type: number }
                 tz: { type: string, example: Asia/Kathmandu }
       responses:
-        "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth, vimshottari, tribhagi, yogini, samvatsara, bs, eras, lunar_month, sunrise, sunset, ishta_kaal, dinaman, udaya (tithi, nakshatra, yoga), nakshatra_bhukta and nakshatra_bhabhoga" }
+        "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth, vimshottari, tribhagi, yogini, samvatsara, bs, eras, lunar_month, sunrise, sunset, ishta_kaal, dinaman, udaya (tithi, nakshatra, yoga, next_tithi, next_tithi_paksha, next_nakshatra), nakshatra_bhukta and nakshatra_bhabhoga" }
         "400": { description: bad date, time or location }
   /panchanga/at:
     get:
