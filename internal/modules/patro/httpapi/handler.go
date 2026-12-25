@@ -169,7 +169,7 @@ func (h *Handler) year(c *gin.Context) {
 	if !ok {
 		return
 	}
-	year, err := h.svc.Year(y)
+	year, err := h.svc.Year(c.Request.Context(), y)
 	if err != nil {
 		fail(c, err)
 		return

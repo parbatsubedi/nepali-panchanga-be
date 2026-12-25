@@ -90,7 +90,7 @@ func TestNepalSambat(t *testing.T) {
 
 func TestPublished(t *testing.T) {
 	s := newService(t)
-	y, err := s.Year(2083)
+	y, err := s.Year(context.Background(), 2083)
 	if err != nil {
 		t.Fatal(err)
 	}

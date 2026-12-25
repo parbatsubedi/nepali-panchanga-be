@@ -45,3 +45,11 @@ func (s *Service) LunarMonth(at time.Time, zone *time.Location) (LunarMonth, err
 		Start: start.In(zone), End: end.In(zone),
 	}, nil
 }
+
+// TithiID returns the tithi in force at an instant: 1-15 Shukla, 16-30 Krishna.
+func (s *Service) TithiID(at time.Time) (int, error) {
+	if err := checkRange(at.UTC().Year()); err != nil {
+		return 0, err
+	}
+	return s.e.index(tithiKind, at) + 1, nil
+}

@@ -28,13 +28,13 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Method choice (surya default, drik) | `internal/modules/panchanga/method.go` | B6 |
 | Future BS years | `internal/modules/projection`, `cmd/bsgen` | B4 |
 | Docker | `Dockerfile`, `docker-compose.yml` | B0 |
+| Festival rules and dates | `internal/modules/festivals` (rules in `rules.go`) | B8 |
 | Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
 | Patro day/month/year, eras, published 2083 data | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
 | BS data source research | `docs/calendar/sources.md` | B4 |
 | BS dataset and AD↔BS conversion | `internal/modules/calendar` | B4 |
 | Location | `internal/modules/location` | B5 |
-| Festivals | `internal/modules/festivals` | B8 |
 
 ## Commands
 - Run: `make run`

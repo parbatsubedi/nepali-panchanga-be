@@ -26,3 +26,9 @@ Implemented in `internal/modules/astronomy/suryasiddhanta` as profile
   Surya Siddhanta 122 of 122, drik 106 of 122.
 - Its month lengths for 2084, 2085, 2086 and 2090 are the nepali-datetime
   projection, not ours, and it showed no tithi for 2078-04, 2084-01 or 2085-06.
+
+## Festival rules check (2026-12-25)
+- 2083 against Miti: 57 of 57 shared names. Rule timings were tuned on this year.
+- 2080-2082 against Hamro Patro, not used for that tuning: 80 of 83, then 82 of
+  83 after fixing the fallback for a tithi skipped at midnight. The remaining
+  difference is Ghode Jatra 2082.

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: PatroSetu API
-  version: 0.4.0
+  version: 0.5.0
 servers:
   - url: /api
 paths:
@@ -119,7 +119,8 @@ paths:
         "200":
           description: >
             data: bs, ad, calendar_status, eras, lunar_month (amanta, with adhik
-            and kshaya), panchanga (calculated, as /panchanga/day), events,
+            and kshaya), panchanga (calculated, as /panchanga/day), events (published),
+            festivals (calculated: id, name, name_ne),
             is_holiday, muhurta, published (printed 2083 panchanga, else null).
         "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
   /patro/month:
@@ -140,7 +141,7 @@ paths:
       parameters:
         - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2100 } }
       responses:
-        "200": { description: "data: status, source, days, shaka_samvat, months, events, dataset_version" }
+        "200": { description: "data: status, source, days, shaka_samvat, months, festivals (calculated, with date and ad), events (published), dataset_version" }
 components:
   parameters:
     method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set and degrees are always drik" }
