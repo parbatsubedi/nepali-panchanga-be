@@ -1,0 +1,47 @@
+# AGENTS.md (backend)
+
+Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planned.
+
+## Layout
+- `cmd/api`, `cmd/worker`: entry points
+- `internal/modules/<feature>`: controller, service, repository, domain
+- `internal/platform`: config, database, cache, logger, middleware, lifecycle, errors
+- `tests/unit/<module>`: one package alone; `tests/feature/<area>`: across modules or HTTP
+- `tests/testdata/<module>`: fixtures; `migrations/`, `docs/`
+
+## Feature → File Map
+| Feature | Path | Phase |
+| --- | --- | --- |
+| Entry point | `cmd/api/main.go` | B0 |
+| Router, health, shutdown | `internal/platform/server` | B0 |
+| Config, logging, envelope, middleware | `internal/platform/{config,logger,response,middleware}` | B0 |
+| Sun/Moon degrees, ΔT, ayanamsa, profile | `internal/modules/astronomy` | B1 |
+| Ephemeris (VSOP87D + Meeus) | `internal/modules/astronomy/meeus` | B1 |
+| Positions endpoint | `internal/modules/astronomy/httpapi` | B1 |
+| JPL fixtures | `tests/testdata` | B1 |
+| API contract | `docs/openapi.yaml` | B1 |
+| Graha degrees | `internal/modules/astronomy` | B3 |
+| Tithi, nakshatra, yoga, karana, rashi, boundary solver | `internal/modules/panchanga/{elements,service,names}.go` | B2 |
+| Sunrise, sunset, moonrise, moonset | `internal/modules/panchanga/riseset.go` | B2 |
+| Day and instant endpoints | `internal/modules/panchanga/httpapi` | B2 |
+| Lunar month (adhik/kshaya) | `internal/modules/panchanga/lunar.go` | B4 |
+| Patro day/month/year, eras, published 2083 data | `internal/modules/patro` | B5 |
+| Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
+| BS data source research | `docs/calendar/sources.md` | B4 |
+| BS dataset and AD↔BS conversion | `internal/modules/calendar` | B4 |
+| Location | `internal/modules/location` | B5 |
+| Festivals | `internal/modules/festivals` | B8 |
+
+## Commands
+- Run: `make run`
+- Build: `make build`
+- Test: `make test`
+- Lint: `make lint`
+
+## Conventions
+- All test files live under `tests/`, never beside the code.
+- Controller → Service → Repository; domain code is pure.
+- Interfaces only at real boundaries (ephemeris, cache, storage).
+- Pass `context.Context` through all layers.
+- Responses: `{success, message, data, meta}`; errors add `error.code`.
+- No AI attribution in commits.

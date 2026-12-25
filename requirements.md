@@ -1,0 +1,27 @@
+# PatroSetu backend: requirements
+
+## Goal
+Accurate, traceable Nepali patro and panchanga API: BS/AD dates, tithi and all
+panchanga degrees, for past and future dates. Phases: `docs/roadmap.md`.
+
+## Stack
+Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, Docker, Nginx.
+
+## Constraints
+- Separate repos for backend and frontend; never a monorepo.
+- Go is the only source of domain calculations.
+- Astronomy and calendar domain code imports neither Gin nor GORM.
+- Never invent historical BS month lengths; projections are provisional, never official.
+- Civil date and astronomical instant are distinct types; store instants in UTC.
+- Udaya tithi, tithi at an instant and tithi at midnight are never interchanged.
+- Calculation profiles and datasets are immutable and versioned.
+- Do not claim a generic ephemeris reproduces official Nepali Panchanga.
+- Check licenses of ephemeris code and calendar data before use.
+  Swiss Ephemeris is AGPL or commercial.
+- Redis is a cache only.
+- Modular monolith; no microservices, RabbitMQ or Kubernetes.
+
+## Acceptance criteria
+- Every result carries dataset version, calculation profile and engine version.
+- Same inputs and versions give the same output.
+- Each phase meets its "Done when" line in the roadmap.

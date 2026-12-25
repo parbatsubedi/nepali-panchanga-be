@@ -1,0 +1,194 @@
+openapi: 3.0.3
+info:
+  title: PatroSetu API
+  version: 0.3.0
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        "200": { description: Healthy }
+  /astronomy/positions:
+    get:
+      summary: Sun and Moon degrees at an instant
+      parameters:
+        - name: at
+          in: query
+          required: false
+          description: RFC 3339 instant; defaults to now. Encode + as %2B. Years 1900-2100 (UTC).
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Degrees, with profile, engine_version and ephemeris in meta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  data: { $ref: "#/components/schemas/Positions" }
+                  meta:
+                    type: object
+                    properties:
+                      profile: { type: string }
+                      engine_version: { type: string }
+                      ephemeris: { type: string }
+        "400":
+          description: INVALID_INSTANT or DATE_OUT_OF_RANGE
+  /panchanga/day:
+    get:
+      summary: Panchanga of one AD civil date, sunrise to next sunrise
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: AD date; defaults to today at the location }
+        - { $ref: "#/components/parameters/lat" }
+        - { $ref: "#/components/parameters/lon" }
+        - { $ref: "#/components/parameters/tz" }
+      responses:
+        "200":
+          description: >
+            data has date, vara, sunrise, sunset, next_sunrise, moonrise and
+            moonset (null when none that day), elements and degrees_at_sunrise.
+            The first entry of each element list is in force at sunrise.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      date: { type: string, format: date }
+                      vara: { $ref: "#/components/schemas/Name" }
+                      sunrise: { type: string, format: date-time }
+                      sunset: { type: string, format: date-time }
+                      next_sunrise: { type: string, format: date-time }
+                      moonrise: { type: string, format: date-time, nullable: true }
+                      moonset: { type: string, format: date-time, nullable: true }
+                      elements: { $ref: "#/components/schemas/Elements" }
+                      degrees_at_sunrise: { $ref: "#/components/schemas/Degrees" }
+        "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
+  /panchanga/at:
+    get:
+      summary: Panchanga in force at an instant
+      parameters:
+        - { name: at, in: query, schema: { type: string, format: date-time }, description: RFC 3339; defaults to now }
+        - { $ref: "#/components/parameters/lat" }
+        - { $ref: "#/components/parameters/lon" }
+        - { $ref: "#/components/parameters/tz" }
+      responses:
+        "200":
+          description: data has instant, vara (changes at sunrise), elements and degrees
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      instant: { type: string, format: date-time }
+                      vara: { $ref: "#/components/schemas/Name" }
+                      elements: { $ref: "#/components/schemas/Elements" }
+                      degrees: { $ref: "#/components/schemas/Degrees" }
+        "400": { description: INVALID_INSTANT, INVALID_LOCATION or DATE_OUT_OF_RANGE }
+  /calendar/convert:
+    get:
+      summary: Convert between AD and BS; give exactly one of ad or bs
+      parameters:
+        - { $ref: "#/components/parameters/ad" }
+        - { $ref: "#/components/parameters/bs" }
+      responses:
+        "200": { description: "data: ad, bs, weekday (0 Sunday); meta: calendar_status, source, note, dataset_version" }
+        "400": { description: INVALID_DATE or DATE_OUT_OF_RANGE }
+  /patro/day:
+    get:
+      summary: Full patro of one day; defaults to today
+      parameters:
+        - { $ref: "#/components/parameters/ad" }
+        - { $ref: "#/components/parameters/bs" }
+        - { $ref: "#/components/parameters/lat" }
+        - { $ref: "#/components/parameters/lon" }
+        - { $ref: "#/components/parameters/tz" }
+      responses:
+        "200":
+          description: >
+            data: bs, ad, calendar_status, eras, lunar_month (amanta, with adhik
+            and kshaya), panchanga (calculated, as /panchanga/day), events,
+            is_holiday, muhurta, published (printed 2083 panchanga, else null).
+        "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
+  /patro/month:
+    get:
+      summary: Every day of a BS month
+      parameters:
+        - { name: year, in: query, required: true, schema: { type: integer } }
+        - { name: month, in: query, required: true, schema: { type: integer, minimum: 1, maximum: 12 } }
+        - { $ref: "#/components/parameters/lat" }
+        - { $ref: "#/components/parameters/lon" }
+        - { $ref: "#/components/parameters/tz" }
+      responses:
+        "200": { description: "data: month summary with days, each as /patro/day" }
+  /patro/year:
+    get:
+      summary: Month layout of a BS year with its published events
+      parameters:
+        - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2090 } }
+      responses:
+        "200": { description: "data: status, source, days, shaka_samvat, months, events, dataset_version" }
+components:
+  parameters:
+    ad: { name: ad, in: query, schema: { type: string, format: date } }
+    bs: { name: bs, in: query, schema: { type: string }, description: "BS date YYYY-MM-DD" }
+    lat: { name: lat, in: query, schema: { type: number, minimum: -65, maximum: 65 }, description: "Give lat, lon and tz together; default Kathmandu" }
+    lon: { name: lon, in: query, schema: { type: number, minimum: -180, maximum: 180 } }
+    tz: { name: tz, in: query, schema: { type: string }, description: IANA zone name }
+  schemas:
+    Name:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        name_ne: { type: string }
+    Element:
+      allOf:
+        - { $ref: "#/components/schemas/Name" }
+        - type: object
+          properties:
+            paksha: { $ref: "#/components/schemas/Name" }
+            number: { type: integer, description: Tithi within its paksha, or nakshatra pada }
+            start: { type: string, format: date-time }
+            end: { type: string, format: date-time, description: First second of the next element }
+    Elements:
+      type: object
+      additionalProperties:
+        type: array
+        items: { $ref: "#/components/schemas/Element" }
+      description: Keys tithi, nakshatra, nakshatra_pada, yoga, karana, moon_rashi, sun_rashi
+    Degrees:
+      type: object
+      properties:
+        ayanamsa: { type: number }
+        sun_tropical: { type: number }
+        sun_sidereal: { type: number }
+        moon_tropical: { type: number }
+        moon_sidereal: { type: number }
+        moon_sun_elongation: { type: number }
+    Body:
+      type: object
+      properties:
+        tropical_longitude: { type: number }
+        sidereal_longitude: { type: number }
+        latitude: { type: number }
+    Positions:
+      type: object
+      properties:
+        instant: { type: string, format: date-time }
+        julian_day_ut: { type: number }
+        delta_t_seconds: { type: number }
+        ayanamsa: { type: number, description: Mean Lahiri, degrees }
+        nutation_longitude: { type: number }
+        moon_sun_elongation: { type: number }
+        sun: { $ref: "#/components/schemas/Body" }
+        moon: { $ref: "#/components/schemas/Body" }
