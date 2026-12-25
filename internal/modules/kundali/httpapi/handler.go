@@ -1,0 +1,91 @@
+// Package httpapi exposes the birth chart over HTTP. It takes the birth details
+// in the request body so that they stay out of access logs.
+package httpapi
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"nepali-panchanga-be/internal/modules/astronomy"
+	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/kundali"
+	"nepali-panchanga-be/internal/modules/panchanga"
+	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
+	"nepali-panchanga-be/internal/platform/response"
+)
+
+type Handler struct {
+	cal *calendar.Calendar
+	svc *panchanga.Service
+}
+
+func New(cal *calendar.Calendar, svc *panchanga.Service) *Handler { return &Handler{cal, svc} }
+
+func (h *Handler) Register(r gin.IRouter) { r.POST("/kundali", h.cast) }
+
+// request gives the birth date as exactly one of ad or bs, and the wall clock
+// time at the place.
+type request struct {
+	AD       string   `json:"ad"`
+	BS       string   `json:"bs"`
+	Time     string   `json:"time" binding:"required"`
+	Lat      *float64 `json:"lat" binding:"required"`
+	Lon      *float64 `json:"lon" binding:"required"`
+	Timezone string   `json:"tz" binding:"required"`
+}
+
+func (h *Handler) date(in request) (time.Time, error) {
+	if (in.AD == "") == (in.BS == "") {
+		return time.Time{}, calendar.ErrInvalidDate
+	}
+	if in.AD != "" {
+		t, err := time.Parse(time.DateOnly, in.AD)
+		if err != nil {
+			return time.Time{}, calendar.ErrInvalidDate
+		}
+		return t, nil
+	}
+	d, err := calendar.Parse(in.BS)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return h.cal.ToAD(d)
+}
+
+func (h *Handler) cast(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024)
+	var in request
+	if err := c.ShouldBindJSON(&in); err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_REQUEST", "send time, lat, lon, tz and one of ad or bs")
+		return
+	}
+	date, err := h.date(in)
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_DATE", "date does not exist or is out of range; use YYYY-MM-DD")
+		return
+	}
+	clock, err := time.Parse("15:04", in.Time)
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_TIME", "time must be HH:MM")
+		return
+	}
+	zone, err := time.LoadLocation(in.Timezone)
+	if err != nil || in.Timezone == "Local" {
+		response.Fail(c, http.StatusBadRequest, "INVALID_LOCATION", "unknown timezone")
+		return
+	}
+	y, m, d := date.Date()
+	birth := time.Date(y, m, d, clock.Hour(), clock.Minute(), 0, 0, zone)
+	chart, err := kundali.Cast(c.Request.Context(), h.svc, birth,
+		panchanga.Location{Latitude: *in.Lat, Longitude: *in.Lon, Zone: zone})
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, http.StatusOK, "Calculation successful", chart, map[string]any{
+		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
+	})
+}

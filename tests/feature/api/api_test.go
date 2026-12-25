@@ -15,6 +15,7 @@ import (
 	"nepali-panchanga-be/internal/modules/astronomy/httpapi"
 	"nepali-panchanga-be/internal/modules/astronomy/meeus"
 	"nepali-panchanga-be/internal/modules/calendar"
+	kundaliapi "nepali-panchanga-be/internal/modules/kundali/httpapi"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
@@ -39,7 +40,7 @@ func TestRoutes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	router := server.NewRouter(discard, httpapi.New(astro), panchangaapi.New(days), patroapi.New(bs, patros))
+	router := server.NewRouter(discard, httpapi.New(astro), panchangaapi.New(days), patroapi.New(bs, patros), kundaliapi.New(bs, days))
 	for _, tc := range []struct {
 		method, target string
 		status         int
@@ -119,5 +120,35 @@ func TestRunStopsOnCancel(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("server did not stop")
+	}
+}
+
+func TestKundaliInput(t *testing.T) {
+	e, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bs, err := calendar.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := server.NewRouter(discard, kundaliapi.New(bs, panchanga.NewService(astronomy.NewService(e))))
+	const place = `,"lat":27.7,"lon":85.3,"tz":"Asia/Kathmandu"}`
+	for body, want := range map[string]string{
+		`{"bs":"2056-12-25","time":"14:30"` + place:                      `"vimshottari"`,
+		`{"ad":"2000-04-07","time":"14:30"` + place:                      `"vimshottari"`,
+		`{"bs":"2056-12-25","ad":"2000-04-07","time":"14:30"` + place:    "INVALID_DATE",
+		`{"time":"14:30"` + place:                                        "INVALID_DATE",
+		`{"ad":"2000-04-07","time":"25:00"` + place:                      "INVALID_TIME",
+		`{"ad":"1800-04-07","time":"14:30"` + place:                      "DATE_OUT_OF_RANGE",
+		`{"ad":"2000-04-07","time":"14:30"}`:                             "INVALID_REQUEST",
+		`{"ad":"2000-04-07","time":"14:30","lat":80,"lon":0,"tz":"UTC"}`: "INVALID_LOCATION",
+		`{"ad":"` + strings.Repeat("2", 2000):                            "INVALID_REQUEST",
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest("POST", "/api/kundali", strings.NewReader(body)))
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Errorf("%.80s: %d %.200s", body, rec.Code, rec.Body)
+		}
 	}
 }

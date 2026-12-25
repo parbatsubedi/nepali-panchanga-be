@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: PatroSetu API
-  version: 0.7.0
+  version: 0.8.0
 servers:
   - url: /api
 paths:
@@ -83,6 +83,26 @@ paths:
       responses:
         "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
         "400": { description: bad instant, location or year }
+  /kundali:
+    post:
+      summary: Birth chart (modern positions, whole-sign houses, navamsa, Vimshottari dasha; no interpretation)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [time, lat, lon, tz]
+              properties:
+                ad: { type: string, format: date, description: exactly one of ad or bs }
+                bs: { type: string, example: "2056-12-25" }
+                time: { type: string, example: "14:30", description: wall clock at the place }
+                lat: { type: number }
+                lon: { type: number }
+                tz: { type: string, example: Asia/Kathmandu }
+      responses:
+        "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth and vimshottari" }
+        "400": { description: bad date, time or location }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant

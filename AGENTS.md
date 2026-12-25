@@ -37,6 +37,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Festival rules and dates | `internal/modules/festivals` (lunar rules in `rules.go`, fixed BS dates in `data/fixed_dates.csv`) | B8 |
 | Lunar month (adhik/kshaya) | `internal/modules/lunarmonth` | B4 |
 | Grahas and lagna (`GET /api/graha`) | `internal/modules/graha`, `panchanga/graha.go`, `astronomy/vsop87` | B3 |
+| Birth chart (`POST /api/kundali`: houses, navamsa, Vimshottari) | `internal/modules/kundali` | - |
 | Patro day/month/year, eras | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
 | AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |

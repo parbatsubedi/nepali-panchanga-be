@@ -14,7 +14,7 @@ Kundali, bookings, payments) has not been started.
 | 4. Nakshatra, yoga, karana, rashi, vara, sunrise, sunset | Built | Traditional values unchecked |
 | 5. Observances | Partly | Muhurta and most brata; review by a pandit |
 | 6. Patro website | Mostly built | English, sitemap (city and method choice added) |
-| 7. Platform | Not started | Users, documents, Kundali, pandit and puja booking, samagri, payments, notifications |
+| 7. Platform | Kundali chart built; rest not started | Users, documents, pandit and puja booking, samagri, payments, notifications |
 
 Before launch, also not started: caching, rate limiting, metrics, Nginx. A database is not set up;
 calendar values are calculated, with a file for verified corrections.
@@ -24,6 +24,7 @@ calendar values are calculated, with a file for verified corrections.
 - **Panchanga:** tithi, nakshatra, pada, yoga, karana, Sun and Moon rashi, vara, sunrise, sunset,
   moonrise, moonset, lunar month with adhik and kshaya.
 - **Nine grahas** with speed and retrograde; lagna through the API.
+- **Kundali:** houses, navamsa and Vimshottari dasha from modern positions; no interpretation.
 - **Festivals and ekadashi** by rule, plus fixed national dates.
 - **API:** day, month, year, date conversion, panchanga at an instant, grahas, astronomy positions.
 - **Website:** today, month, day (tithi timeline, grahas, calculation note), festivals, converter.
