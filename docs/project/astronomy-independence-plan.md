@@ -7,7 +7,7 @@ Each change of method is a new profile (`drik-lahiri-v2`); `v1` results stay rep
 
 | Order | Step | Needs | Done when |
 |---|---|---|---|
-| 1 | Obliquity, sidereal time | nothing more | SOFA check values match |
+| 1 | Obliquity, sidereal time (**done**, `internal/engine/astro`, not wired in) | nothing more | within 0.5″ and 1″ of Horizons |
 | 2 | Nutation (IAU 2000B) | coefficient table | SOFA check values match |
 | 3 | Moon (ELP 2000-82B, truncated) | IMCCE permission | within 1.5″ against Horizons, 1900-2100 |
 | 4 | Remove `soniakeys` | 1-3 | all tests pass, legal notice updated |

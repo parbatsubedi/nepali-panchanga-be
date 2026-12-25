@@ -30,3 +30,11 @@ constant (5029.0966″ against 5028.796″ per century).
 | 0.0001″ | 10148 | 0.010″ |
 | 0.001″ | 3143 | 0.063″ |
 | 0.01″ | 1047 | 0.400″ |
+
+## Own obliquity and sidereal time (`internal/engine/astro`)
+| Comparison with JPL Horizons | Result |
+|---|---|
+| Obliquity (IAU 2006 mean + library Δε), 10 instants 1900-2100 | within 0.052″ |
+| Apparent sidereal time, 5 instants 1900-1961 | within 0.23″ (0.015 s of time) |
+
+Sidereal time is not tested after 1961, where Horizons' "UT" becomes UTC. Not yet used by the app.

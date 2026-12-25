@@ -11,3 +11,5 @@ GAST ≈ GMST + Δψ cos ε
 ```
 The last line is the leading term only; TN36 adds small complementary terms (below 3 mas), which
 move rise times by well under a millisecond.
+
+Implemented in `internal/engine/astro/earth.go`.
