@@ -46,13 +46,13 @@ type Kundali struct {
 	// The day of the birth runs from the sunrise before it to the next one.
 	Sunrise time.Time `json:"sunrise"`
 	Sunset  time.Time `json:"sunset"`
-	Ishta   GhatiPala `json:"ishta_kaal"` // since sunrise
-	Dinaman GhatiPala `json:"dinaman"`    // sunrise to sunset
+	Ishta   GhadiPala `json:"ishta_kaal"` // since sunrise
+	Dinaman GhadiPala `json:"dinaman"`    // sunrise to sunset
 	// In force at that sunrise, each with how long after it they end.
 	Udaya Udaya `json:"udaya"`
 	// Of the birth nakshatra: the time passed before birth and its whole length.
-	Bhukta     GhatiPala            `json:"nakshatra_bhukta"`
-	Bhabhoga   GhatiPala            `json:"nakshatra_bhabhoga"`
+	Bhukta     GhadiPala            `json:"nakshatra_bhukta"`
+	Bhabhoga   GhadiPala            `json:"nakshatra_bhabhoga"`
 	LunarMonth panchanga.LunarMonth `json:"lunar_month"`
 }
 
@@ -61,7 +61,7 @@ var errNoSunrise = errors.New("no sunrise or sunset found")
 // Lasting is an element with the time from sunrise to its end.
 type Lasting struct {
 	panchanga.Element
-	Ghati GhatiPala `json:"ends_after_sunrise"`
+	Ghadi GhadiPala `json:"ends_after_sunrise"`
 }
 
 type Udaya struct {
@@ -74,16 +74,16 @@ type Udaya struct {
 	NextNakshatra   element.Name  `json:"next_nakshatra"`
 }
 
-// GhatiPala is a duration in the traditional units: 60 pala make a ghati of 24
+// GhadiPala is a duration in the traditional units: 60 pala make a ghadi of 24
 // minutes.
-type GhatiPala struct {
-	Ghati int `json:"ghati"`
+type GhadiPala struct {
+	Ghadi int `json:"ghadi"`
 	Pala  int `json:"pala"`
 }
 
-func ghatiPala(d time.Duration) GhatiPala {
+func ghadiPala(d time.Duration) GhadiPala {
 	palas := int(d / (24 * time.Second))
-	return GhatiPala{palas / 60, palas % 60}
+	return GhadiPala{palas / 60, palas % 60}
 }
 
 // navamsaSign is the sign, 0 for Mesha, of the ninth part of a sign that a
@@ -136,13 +136,13 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 		return Kundali{}, errNoSunrise
 	}
 	out.Sunrise, out.Sunset = rise.In(loc.Zone), set.In(loc.Zone)
-	out.Ishta, out.Dinaman = ghatiPala(birth.Sub(*rise)), ghatiPala(set.Sub(*rise))
+	out.Ishta, out.Dinaman = ghadiPala(birth.Sub(*rise)), ghadiPala(set.Sub(*rise))
 	star := at.Elements.Nakshatra[0]
 	dawn, err := drik.At(ctx, *rise, loc)
 	if err != nil {
 		return Kundali{}, err
 	}
-	lasting := func(e panchanga.Element) Lasting { return Lasting{e, ghatiPala(e.End.Sub(*rise))} }
+	lasting := func(e panchanga.Element) Lasting { return Lasting{e, ghadiPala(e.End.Sub(*rise))} }
 	following := func(e panchanga.Element) (panchanga.Elements, error) {
 		in, err := drik.At(ctx, e.End.Add(time.Minute), loc)
 		return in.Elements, err
@@ -159,7 +159,7 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 		Tithi: lasting(dawn.Elements.Tithi[0]), Nakshatra: lasting(dawn.Elements.Nakshatra[0]), Yoga: lasting(dawn.Elements.Yoga[0]),
 		NextTithi: afterTithi.Tithi[0].Name, NextTithiPaksha: afterTithi.Tithi[0].Paksha, NextNakshatra: afterStar.Nakshatra[0].Name,
 	}
-	out.Bhukta, out.Bhabhoga = ghatiPala(birth.Sub(star.Start)), ghatiPala(star.End.Sub(star.Start))
+	out.Bhukta, out.Bhabhoga = ghadiPala(birth.Sub(star.Start)), ghadiPala(star.End.Sub(star.Start))
 	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
 		return Kundali{}, err
 	}

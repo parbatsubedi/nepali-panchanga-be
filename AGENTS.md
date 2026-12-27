@@ -38,6 +38,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Lunar month (adhik/kshaya) | `internal/modules/lunarmonth` | B4 |
 | Grahas and lagna (`GET /api/graha`) | `internal/modules/graha`, `panchanga/graha.go`, `astronomy/vsop87` | B3 |
 | Birth chart (`POST /api/kundali`: houses, navamsa, Vimshottari) | `internal/modules/kundali` | - |
+| Official panchanga: PDF reader (learned glyph shapes, no OCR), checks, approval (`/api/official`) | `internal/modules/official/{page,glyph,row,service}.go`, `data/glyphs.json`, `httpapi/`, `cmd/api/almanac.go` |
 | Patro day/month/year, eras | `internal/modules/patro` | B5 |
 | Convert and patro endpoints | `internal/modules/patro/httpapi` | B5 |
 | AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |
@@ -50,6 +51,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Test: `make test`
 - Lint: `make lint`
 - Docker: `make up`, `make down`, `make logs`
+- Uploads: set `OFFICIAL_UPLOAD_KEY` to enable; data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
 ## Conventions
 - API base path is `/api`, with no version prefix while the project is being built.

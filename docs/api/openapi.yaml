@@ -128,6 +128,31 @@ paths:
                       elements: { $ref: "#/components/schemas/Elements" }
                       degrees: { $ref: "#/components/schemas/Degrees" }
         "400": { description: INVALID_INSTANT, INVALID_LOCATION or DATE_OUT_OF_RANGE }
+  /official/days/{date}:
+    get:
+      summary: Verified values of the official panchanga for a BS date
+      parameters:
+        - { name: date, in: path, required: true, schema: { type: string }, description: BS YYYY-MM-DD }
+      responses:
+        "200": { description: "data has date, values and as_printed" }
+        "404": { description: nothing approved for this date }
+  /official/uploads:
+    post:
+      summary: Upload a panchanga PDF (raw body, at most 40 MB; header X-Upload-Key)
+      responses:
+        "201": { description: "data has id and pages" }
+        "401": { description: wrong key }
+        "503": { description: OFFICIAL_UPLOAD_KEY is not set }
+  /official/uploads/{id}/pages/{page}:
+    get:
+      summary: Read a page, starting at the BS date in ?start= (header X-Upload-Key)
+      responses:
+        "200": { description: "data has rows (date, values, problems, cells) and next" }
+    post:
+      summary: Approve the rows of a page (header X-Upload-Key)
+      responses:
+        "201": { description: saved }
+        "422": { description: a value is empty or fails a check without as_printed }
   /calendar/convert:
     get:
       summary: Convert between AD and BS; give exactly one of ad or bs

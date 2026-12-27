@@ -20,6 +20,8 @@ import (
 	"nepali-panchanga-be/internal/modules/astronomy/meeus"
 	"nepali-panchanga-be/internal/modules/calendar"
 	kundaliapi "nepali-panchanga-be/internal/modules/kundali/httpapi"
+	"nepali-panchanga-be/internal/modules/official"
+	officialapi "nepali-panchanga-be/internal/modules/official/httpapi"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
@@ -87,11 +89,17 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	expected, err := almanac(days)
+	if err != nil {
+		return err
+	}
+	printed := official.NewService(cfg.DataDir, bs, expected)
 	router := server.NewRouter(log,
 		httpapi.New(astro),
 		panchangaapi.New(days),
 		patroapi.New(bs, patros),
-		kundaliapi.New(bs, days))
+		kundaliapi.New(bs, days),
+		officialapi.New(printed, cfg.UploadKey))
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

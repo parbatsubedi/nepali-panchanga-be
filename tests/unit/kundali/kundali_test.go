@@ -96,7 +96,7 @@ func TestIshtaKaal(t *testing.T) {
 			t.Fatal(err)
 		}
 		since := birth.Sub(k.Sunrise)
-		got := time.Duration(k.Ishta.Ghati*60+k.Ishta.Pala) * 24 * time.Second
+		got := time.Duration(k.Ishta.Ghadi*60+k.Ishta.Pala) * 24 * time.Second
 		if since < 0 || since >= 25*time.Hour || (since-got).Abs() >= 24*time.Second {
 			t.Errorf("%v: sunrise %v, ishta %+v", birth, k.Sunrise, k.Ishta)
 		}
@@ -107,8 +107,8 @@ func TestIshtaKaal(t *testing.T) {
 }
 
 // The nakshatra's elapsed part matches how far the Moon is through it, and its
-// whole length is between about 52 and 68 ghati.
-func TestNakshatraGhati(t *testing.T) {
+// whole length is between about 52 and 68 ghadi.
+func TestNakshatraGhadi(t *testing.T) {
 	eph, err := meeus.New()
 	if err != nil {
 		t.Fatal(err)
@@ -120,13 +120,13 @@ func TestNakshatraGhati(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	palas := func(g kundali.GhatiPala) float64 { return float64(g.Ghati*60 + g.Pala) }
+	palas := func(g kundali.GhadiPala) float64 { return float64(g.Ghadi*60 + g.Pala) }
 	through := math.Mod(k.Grahas[1].Longitude, 360.0/27) / (360.0 / 27)
 	if got := palas(k.Bhukta) / palas(k.Bhabhoga); math.Abs(got-through) > 0.02 {
 		t.Errorf("bhukta/bhabhoga %v, Moon %v through", got, through)
 	}
-	if g := k.Bhabhoga.Ghati; g < 52 || g > 68 {
-		t.Errorf("bhabhoga %d ghati", g)
+	if g := k.Bhabhoga.Ghadi; g < 52 || g > 68 {
+		t.Errorf("bhabhoga %d ghadi", g)
 	}
 }
 

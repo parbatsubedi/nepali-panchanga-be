@@ -9,8 +9,16 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SHUTDOWN_TIMEOUT: 10s
+      OFFICIAL_UPLOAD_KEY: ${OFFICIAL_UPLOAD_KEY:-}
+    volumes:
+      - data:/data
+    tmpfs:
+      - /tmp
     restart: unless-stopped
     stop_grace_period: 15s
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+volumes:
+  data:
+

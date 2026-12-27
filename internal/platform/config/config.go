@@ -13,12 +13,17 @@ type Config struct {
 	Environment     string
 	LogLevel        slog.Level
 	ShutdownTimeout time.Duration
+	// DataDir keeps the uploaded panchanga; UploadKey, if set, allows uploading.
+	DataDir   string
+	UploadKey string
 }
 
 func Load() (Config, error) {
 	c := Config{
 		Addr:        env("HTTP_ADDR", ":8080"),
 		Environment: env("APP_ENV", "development"),
+		DataDir:     env("DATA_DIR", "data"),
+		UploadKey:   os.Getenv("OFFICIAL_UPLOAD_KEY"),
 	}
 	if err := c.LogLevel.UnmarshalText([]byte(env("LOG_LEVEL", "info"))); err != nil {
 		return Config{}, fmt.Errorf("LOG_LEVEL: %w", err)
