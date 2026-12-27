@@ -85,7 +85,7 @@ paths:
         "400": { description: bad instant, location or year }
   /kundali:
     post:
-      summary: Birth chart (modern positions, whole-sign houses, navamsa, Vimshottari dasha; no interpretation)
+      summary: Birth chart (modern grahas and lagna, Surya Siddhanta panchanga and dashas, whole-sign houses, navamsa; no interpretation)
       requestBody:
         required: true
         content:

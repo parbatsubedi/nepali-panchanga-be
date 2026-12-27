@@ -121,7 +121,11 @@ func TestNakshatraGhadi(t *testing.T) {
 		t.Fatal(err)
 	}
 	palas := func(g kundali.GhadiPala) float64 { return float64(g.Ghadi*60 + g.Pala) }
-	through := math.Mod(k.Grahas[1].Longitude, 360.0/27) / (360.0 / 27)
+	_, sky, err := s.Traditional(context.Background(), k.Birth, zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	through := math.Mod(sky.Moon, 360.0/27) / (360.0 / 27)
 	if got := palas(k.Bhukta) / palas(k.Bhabhoga); math.Abs(got-through) > 0.02 {
 		t.Errorf("bhukta/bhabhoga %v, Moon %v through", got, through)
 	}

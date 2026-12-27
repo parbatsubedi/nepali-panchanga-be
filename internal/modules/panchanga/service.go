@@ -189,6 +189,23 @@ func inZone(t *time.Time, zone *time.Location) *time.Time {
 // Elements lists every span of each element overlapping [from, to), or in
 // force at from when to equals it.
 func (s *Service) Elements(ctx context.Context, from, to time.Time, zone *time.Location) (Elements, error) {
+	return s.elements(ctx, from, to, zone, s.e.method == Surya)
+}
+
+// Traditional gives the elements in force at an instant wholly by the Surya
+// Siddhanta, start and end times included, and the longitudes they come from. A
+// birth chart needs both to agree: the nakshatra named at birth, the time of it
+// already passed and the dasha then running.
+func (s *Service) Traditional(ctx context.Context, at time.Time, zone *time.Location) (Elements, Longitudes, error) {
+	if err := checkRange(at.UTC().Year()); err != nil {
+		return Elements{}, Longitudes{}, err
+	}
+	surya := &Service{engine{s.e.astro, Surya}}
+	out, err := surya.elements(ctx, at, at, zone, false)
+	return out, surya.e.at(astronomy.JDE(at)), err
+}
+
+func (s *Service) elements(ctx context.Context, from, to time.Time, zone *time.Location, modernTithi bool) (Elements, error) {
 	var out Elements
 	for _, item := range []struct {
 		dst  *[]Element
@@ -209,7 +226,7 @@ func (s *Service) Elements(ctx context.Context, from, to time.Time, zone *time.L
 		if err != nil {
 			return Elements{}, err
 		}
-		if item.dst == &out.Tithi && s.e.method == Surya {
+		if item.dst == &out.Tithi && modernTithi {
 			if err := s.modernTimes(tithi.Kind, spans); err != nil {
 				return Elements{}, err
 			}

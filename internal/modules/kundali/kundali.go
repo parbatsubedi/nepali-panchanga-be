@@ -1,5 +1,6 @@
 // Package kundali casts a birth chart: lagna and grahas in whole-sign houses,
-// the navamsa, and the Vimshottari dasha. Positions are the modern (drik) ones.
+// the navamsa, and the Vimshottari dasha. Grahas and lagna are modern (drik); the
+// panchanga and dashas are by the Surya Siddhanta.
 // It gives no interpretation. It is pure domain code.
 package kundali
 
@@ -116,9 +117,15 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	if err != nil {
 		return Kundali{}, err
 	}
+	// The panchanga and the dashas follow the Surya Siddhanta, as the printed
+	// patro does; the grahas and lagna stay modern.
+	elements, longitudes, err := s.Traditional(ctx, birth, loc.Zone)
+	if err != nil {
+		return Kundali{}, err
+	}
 	out := Kundali{
 		Birth: birth.In(loc.Zone), Lagna: place(sky.Lagna, sky.Lagna),
-		Vara: at.Vara, Panchanga: at.Elements,
+		Vara: at.Vara, Panchanga: elements,
 	}
 	for _, g := range sky.Grahas {
 		out.Grahas = append(out.Grahas, Graha{g.Name, place(g.Point, sky.Lagna), g.Speed, Combust(g, sky.Grahas[0]), g.Retrograde})
@@ -137,33 +144,33 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	}
 	out.Sunrise, out.Sunset = rise.In(loc.Zone), set.In(loc.Zone)
 	out.Ishta, out.Dinaman = ghadiPala(birth.Sub(*rise)), ghadiPala(set.Sub(*rise))
-	star := at.Elements.Nakshatra[0]
-	dawn, err := drik.At(ctx, *rise, loc)
+	star := elements.Nakshatra[0]
+	dawn, _, err := s.Traditional(ctx, *rise, loc.Zone)
 	if err != nil {
 		return Kundali{}, err
 	}
 	lasting := func(e panchanga.Element) Lasting { return Lasting{e, ghadiPala(e.End.Sub(*rise))} }
 	following := func(e panchanga.Element) (panchanga.Elements, error) {
-		in, err := drik.At(ctx, e.End.Add(time.Minute), loc)
-		return in.Elements, err
+		in, _, err := s.Traditional(ctx, e.End.Add(time.Minute), loc.Zone)
+		return in, err
 	}
-	afterTithi, err := following(dawn.Elements.Tithi[0])
+	afterTithi, err := following(dawn.Tithi[0])
 	if err != nil {
 		return Kundali{}, err
 	}
-	afterStar, err := following(dawn.Elements.Nakshatra[0])
+	afterStar, err := following(dawn.Nakshatra[0])
 	if err != nil {
 		return Kundali{}, err
 	}
 	out.Udaya = Udaya{
-		Tithi: lasting(dawn.Elements.Tithi[0]), Nakshatra: lasting(dawn.Elements.Nakshatra[0]), Yoga: lasting(dawn.Elements.Yoga[0]),
+		Tithi: lasting(dawn.Tithi[0]), Nakshatra: lasting(dawn.Nakshatra[0]), Yoga: lasting(dawn.Yoga[0]),
 		NextTithi: afterTithi.Tithi[0].Name, NextTithiPaksha: afterTithi.Tithi[0].Paksha, NextNakshatra: afterStar.Nakshatra[0].Name,
 	}
 	out.Bhukta, out.Bhabhoga = ghadiPala(birth.Sub(star.Start)), ghadiPala(star.End.Sub(star.Start))
 	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
 		return Kundali{}, err
 	}
-	moon := sky.Grahas[1].Longitude
+	moon := longitudes.Moon
 	out.Dashas = Vimshottari(moon/nakshatra.Kind.Degrees, out.Birth)
 	out.Tribhagi = Tribhagi(moon/nakshatra.Kind.Degrees, out.Birth)
 	out.Yogini = Yogini(moon/nakshatra.Kind.Degrees, out.Birth)
