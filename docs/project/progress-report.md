@@ -1,4 +1,4 @@
-# PatroSetu progress report, 2026-12-25
+# NepaliPanchanga progress report, 2026-12-25
 
 ## Summary
 The calculated patro works end to end, from engine to website. None of it has been checked against an

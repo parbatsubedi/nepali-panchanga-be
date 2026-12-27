@@ -1,4 +1,4 @@
-# nepali-panchanga-be (PatroSetu backend)
+# nepali-panchanga-be (NepaliPanchanga backend)
 
 ```sh
 make run     # listens on :8080

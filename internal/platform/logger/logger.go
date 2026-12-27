@@ -8,5 +8,5 @@ import (
 
 func New(w io.Writer, level slog.Level, environment string) *slog.Logger {
 	return slog.New(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level})).
-		With("service", "patrosetu-api", "environment", environment)
+		With("service", "NepaliPanchanga-api", "environment", environment)
 }

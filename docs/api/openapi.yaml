@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: PatroSetu API
+  title: NepaliPanchanga API
   version: 0.8.0
 servers:
   - url: /api

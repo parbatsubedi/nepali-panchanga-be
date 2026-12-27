@@ -1,4 +1,4 @@
-# PatroSetu backend: requirements
+# NepaliPanchanga backend: requirements
 
 ## Goal
 Accurate, traceable Nepali patro and panchanga API: BS/AD dates, tithi and all

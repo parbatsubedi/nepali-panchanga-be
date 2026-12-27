@@ -1,4 +1,4 @@
-// Command api serves the PatroSetu REST API.
+// Command api serves the NepaliPanchanga REST API.
 package main
 
 import (
