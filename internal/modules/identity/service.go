@@ -55,7 +55,7 @@ func NewService(database *gorm.DB, mail *mailcheck.Checker, send notify.Sender, 
 
 // Result is what every sign-in returns.
 type Result struct {
-	Token  string `json:"token"`
+	Token  string `json:"token,omitempty"`
 	User   User   `json:"user"`
 	Device Device `json:"device"`
 }
@@ -86,8 +86,9 @@ func code() (string, error) {
 	return digits[len(digits)-6:], nil
 }
 
-// StartPhone checks the address and sends one code to the phone and one to the email.
-func (identityService *Service) StartPhone(ctx context.Context, phone, email string) (string, error) {
+// StartEmail checks the address and sends a code to the email. The mobile number
+// is a name to sign in with; it is not verified until SMS codes are turned on.
+func (identityService *Service) StartEmail(ctx context.Context, phone, email string) (string, error) {
 	if !phonePattern.MatchString(phone) {
 		return "", apperr.Invalid("Enter the mobile number with its country code, like +9779812345678")
 	}
@@ -99,10 +100,6 @@ func (identityService *Service) StartPhone(ctx context.Context, phone, email str
 	if !identityService.targets.Allow("p:"+phone) || !identityService.targets.Allow("e:"+email) {
 		return "", apperr.TooMany()
 	}
-	phoneCode, err := code()
-	if err != nil {
-		return "", err
-	}
 	emailCode, err := code()
 	if err != nil {
 		return "", err
@@ -113,11 +110,8 @@ func (identityService *Service) StartPhone(ctx context.Context, phone, email str
 		return "", err
 	}
 	err = database.Exec("INSERT INTO verifications (id, phone, email, phone_code, email_code, expires_at) VALUES (?,?,?,?,?,?)",
-		id, phone, email, hash(phoneCode), hash(emailCode), time.Now().Add(codeTTL)).Error
+		id, phone, email, hash(""), hash(emailCode), time.Now().Add(codeTTL)).Error
 	if err != nil {
-		return "", err
-	}
-	if err := identityService.Send.SMS(ctx, phone, locale.Text(ctx, "Your puja verification code is ", "तपाईंको पूजा प्रमाणीकरण कोड: ")+phoneCode); err != nil {
 		return "", err
 	}
 	err = identityService.Send.Email(ctx, email, locale.Text(ctx, "Verify your email", "आफ्नो इमेल प्रमाणित गर्नुहोस्"),
@@ -125,9 +119,8 @@ func (identityService *Service) StartPhone(ctx context.Context, phone, email str
 	return id, err
 }
 
-type PhoneRegistration struct {
+type EmailRegistration struct {
 	RegistrationID string `json:"registration_id"`
-	PhoneCode      string `json:"phone_code"`
 	EmailCode      string `json:"email_code"`
 	Name
 	Username    string    `json:"username"`
@@ -136,8 +129,35 @@ type PhoneRegistration struct {
 	Device      NewDevice `json:"device"`
 }
 
-// RegisterPhone creates the account once both codes are right.
-func (identityService *Service) RegisterPhone(ctx context.Context, registration PhoneRegistration) (Result, error) {
+// VerifyEmail says whether the code is right, before the rest of the form is asked for.
+func (identityService *Service) VerifyEmail(ctx context.Context, registrationID, emailCode string) error {
+	_, _, err := identityService.verification(ctx, registrationID, emailCode)
+	return err
+}
+
+// verification counts the attempt before comparing, and gives it back when the code is right.
+func (identityService *Service) verification(ctx context.Context, registrationID, emailCode string) (phone, email string, err error) {
+	database := identityService.Database.WithContext(ctx)
+	var verification struct {
+		Phone, Email string
+		EmailCode    []byte
+	}
+	ok, err := one(database, &verification, `UPDATE verifications SET attempts = attempts + 1
+		WHERE id = ? AND expires_at > now() AND attempts < ? RETURNING phone, email, email_code`,
+		registrationID, maxCodeAttempts)
+	if err != nil {
+		return "", "", err
+	}
+	if !ok || subtle.ConstantTimeCompare(verification.EmailCode, hash(emailCode)) != 1 {
+		return "", "", apperr.New(http.StatusBadRequest, "CODE_INVALID", "Wrong or expired code")
+	}
+	err = database.Exec("UPDATE verifications SET attempts = attempts - 1 WHERE id = ?", registrationID).Error
+	return verification.Phone, verification.Email, err
+}
+
+// RegisterEmail creates the account once the email code is right. It does not
+// sign in: the person does that next.
+func (identityService *Service) RegisterEmail(ctx context.Context, registration EmailRegistration) (Result, error) {
 	if err := checkPassword(registration.Password); err != nil {
 		return Result{}, err
 	}
@@ -150,24 +170,14 @@ func (identityService *Service) RegisterPhone(ctx context.Context, registration 
 		return Result{}, err
 	}
 	database := identityService.Database.WithContext(ctx)
-	// The attempt is counted before the codes are compared, and stays counted.
-	var verification struct {
-		Phone, Email         string
-		PhoneCode, EmailCode []byte
-	}
-	ok, err := one(database, &verification, `UPDATE verifications SET attempts = attempts + 1
-		WHERE id = ? AND expires_at > now() AND attempts < ? RETURNING phone, email, phone_code, email_code`,
-		registration.RegistrationID, maxCodeAttempts)
+	phone, email, err := identityService.verification(ctx, registration.RegistrationID, registration.EmailCode)
 	if err != nil {
 		return Result{}, err
 	}
-	if !ok || subtle.ConstantTimeCompare(verification.PhoneCode, hash(registration.PhoneCode))&subtle.ConstantTimeCompare(verification.EmailCode, hash(registration.EmailCode)) != 1 {
-		return Result{}, apperr.New(http.StatusBadRequest, "CODE_INVALID", "Wrong or expired code")
-	}
 	passwordHash := identityService.hash(registration.Password)
-	user := User{ID: rand.Text(), Username: username, FirstName: name.FirstName, LastName: name.LastName, Phone: &verification.Phone, Email: verification.Email,
+	user := User{ID: rand.Text(), Username: username, FirstName: name.FirstName, LastName: name.LastName, Phone: &phone, Email: email,
 		PasswordHash: &passwordHash, IdentityKey: registration.IdentityKey, IdentityVersion: 1}
-	result, err := identityService.create(ctx, user, registration.Device)
+	result, err := identityService.create(ctx, user, registration.Device, false)
 	if err == nil {
 		err = database.Exec("DELETE FROM verifications WHERE id = ?", registration.RegistrationID).Error
 	}
@@ -201,7 +211,7 @@ func (identityService *Service) RegisterGoogle(ctx context.Context, registration
 		return Result{}, apperr.New(http.StatusBadRequest, "EMAIL_REJECTED", err.Error())
 	}
 	return identityService.create(ctx, User{ID: rand.Text(), Username: username, FirstName: name.FirstName, LastName: name.LastName, Email: email,
-		GoogleSub: &googleAccount.Subject, IdentityKey: registration.IdentityKey, IdentityVersion: 1}, registration.Device)
+		GoogleSub: &googleAccount.Subject, IdentityKey: registration.IdentityKey, IdentityVersion: 1}, registration.Device, true)
 }
 
 func (identityService *Service) google(ctx context.Context, idToken string) (google.Identity, error) {
@@ -229,8 +239,9 @@ func (identityService *Service) checkNewAccount(username string, identityKey []b
 	return username, nil
 }
 
-// create stores the account with its first device, which is active.
-func (identityService *Service) create(ctx context.Context, user User, newDevice NewDevice) (Result, error) {
+// create stores the account with its first device, which is active, and starts
+// a session on it when signIn is set.
+func (identityService *Service) create(ctx context.Context, user User, newDevice NewDevice, signIn bool) (Result, error) {
 	device := Device{ID: rand.Text(), UserID: user.ID, Name: newDevice.Name, SigningKey: newDevice.SigningKey, DHKey: newDevice.DHKey,
 		IdentitySignature: newDevice.IdentitySignature, Status: "active", CreatedAt: time.Now().UTC()}
 	user.Role = RoleUser // the database default; told to the client
@@ -243,7 +254,7 @@ func (identityService *Service) create(ctx context.Context, user User, newDevice
 		if err != nil {
 			return err
 		}
-		if err := insertDevice(transaction, device); err != nil {
+		if err := insertDevice(transaction, device); err != nil || !signIn {
 			return err
 		}
 		token, err = newSession(transaction, device.ID)

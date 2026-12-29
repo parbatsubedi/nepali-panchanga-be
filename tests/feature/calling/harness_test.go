@@ -227,12 +227,22 @@ func (testWorld *world) register(username, phone string) *client {
 	var started struct {
 		ID string `json:"registration_id"`
 	}
-	testWorld.do("", "POST", "/auth/phone/start", gin.H{"phone": phone, "email": email}, 200, &started)
+	testWorld.do("", "POST", "/auth/email/start", gin.H{"phone": phone, "email": email}, 200, &started)
 	var result identity.Result
-	testWorld.do("", "POST", "/auth/phone/register", identity.PhoneRegistration{
-		RegistrationID: started.ID, PhoneCode: testWorld.mail.last[phone], EmailCode: testWorld.mail.last[email],
+	testWorld.do("", "POST", "/auth/email/register", identity.EmailRegistration{
+		RegistrationID: started.ID, EmailCode: testWorld.mail.last[email],
 		Name: identity.Name{FirstName: username, LastName: "Sharma"}, Username: username, Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record(),
 	}, 200, &result)
+	if result.Token != "" {
+		testWorld.t.Fatal("registering must not sign in")
+	}
+	// Then they sign in, proving they hold the new device's key.
+	var challenge struct {
+		Nonce []byte `json:"nonce"`
+	}
+	testWorld.do("", "POST", "/auth/challenge", gin.H{"device_id": result.Device.ID}, 200, &challenge)
+	testWorld.do("", "POST", "/auth/login", gin.H{"identifier": username, "password": "correct horse battery", "device_id": result.Device.ID,
+		"signature": ed25519.Sign(appUser.signing, identity.SignedBytes("login", []byte(result.Device.ID), challenge.Nonce))}, 200, &result)
 	testWorld.signedIn(appUser, result)
 	testWorld.upload(appUser, 1, 3)
 	return appUser

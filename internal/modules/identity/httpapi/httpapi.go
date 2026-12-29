@@ -46,10 +46,11 @@ func Require(service *identity.Service, active bool) gin.HandlerFunc {
 }
 
 func (handler *Handler) Register(router gin.IRouter) {
-	auth := router.Group("/auth", apperr.NewLimiter(20, time.Minute).PerIP())
+	auth := router.Group("/auth", apperr.NewLimiter(40, time.Minute).PerIP())
 	auth.POST("/username", handler.suggestUsername)
-	auth.POST("/phone/start", handler.startPhone)
-	auth.POST("/phone/register", handler.registerPhone)
+	auth.POST("/email/start", handler.startEmail)
+	auth.POST("/email/verify", handler.verifyEmail)
+	auth.POST("/email/register", handler.registerEmail)
 	auth.POST("/google/register", handler.registerGoogle)
 	auth.POST("/challenge", handler.challenge)
 	auth.POST("/login", handler.login)
@@ -88,21 +89,32 @@ func (handler *Handler) suggestUsername(ginContext *gin.Context) {
 	}
 }
 
-func (handler *Handler) startPhone(ginContext *gin.Context) {
+func (handler *Handler) startEmail(ginContext *gin.Context) {
 	var request struct {
 		Phone string `json:"phone"`
 		Email string `json:"email"`
 	}
 	if apperr.Bind(ginContext, &request) {
-		id, err := handler.service.StartPhone(ginContext.Request.Context(), request.Phone, request.Email)
+		id, err := handler.service.StartEmail(ginContext.Request.Context(), request.Phone, request.Email)
 		apperr.Write(ginContext, gin.H{"registration_id": id}, err)
 	}
 }
 
-func (handler *Handler) registerPhone(ginContext *gin.Context) {
-	var request identity.PhoneRegistration
+func (handler *Handler) verifyEmail(ginContext *gin.Context) {
+	var request struct {
+		RegistrationID string `json:"registration_id" binding:"required"`
+		EmailCode      string `json:"email_code" binding:"required"`
+	}
 	if apperr.Bind(ginContext, &request) {
-		result, err := handler.service.RegisterPhone(ginContext.Request.Context(), request)
+		err := handler.service.VerifyEmail(ginContext.Request.Context(), request.RegistrationID, request.EmailCode)
+		apperr.Write(ginContext, gin.H{}, err)
+	}
+}
+
+func (handler *Handler) registerEmail(ginContext *gin.Context) {
+	var request identity.EmailRegistration
+	if apperr.Bind(ginContext, &request) {
+		result, err := handler.service.RegisterEmail(ginContext.Request.Context(), request)
 		apperr.Write(ginContext, result, err)
 	}
 }

@@ -7,9 +7,10 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 ## Sign up and sign in
 | Method and path | Body | Notes |
 |---|---|---|
-| `POST /auth/phone/start` | `phone` (+977...), `email` | Sends one code to each; returns `registration_id` |
+| `POST /auth/email/start` | `phone` (+977...), `email` | Sends a code to the email; returns `registration_id`. SMS codes are off for now |
+| `POST /auth/email/verify` | `registration_id, email_code` | Checks the code before the rest is asked for |
 | `POST /auth/username` | `first_name, last_name` | returns a free `username`; ask before registering, the device is signed over it. `PUT /me` renames |
-| `POST /auth/phone/register` | `registration_id, phone_code, email_code, first_name, last_name, username, password, identity_key, device` | 5 tries, 10 minutes |
+| `POST /auth/email/register` | `registration_id, email_code, first_name, last_name, username, password, identity_key, device` | 5 wrong tries, 10 minutes. Returns no token: sign in next, with the same device |
 | `POST /auth/google/register` | `id_token, first_name, last_name, username, identity_key, device` | Google must have verified the email |
 | `POST /auth/challenge` | `device_id` | Returns `nonce` |
 | `POST /auth/login` | (`identifier, password`) or `id_token`, plus (`device_id, signature`) or new `device` | A new device is `pending` |

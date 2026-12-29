@@ -30,18 +30,19 @@ func TestAccounts(t *testing.T) {
 	var started struct {
 		ID string `json:"registration_id"`
 	}
-	testWorld.do("", "POST", "/auth/phone/start", gin.H{"phone": "+9779800000002", "email": "hari@yopmail.com"}, 200, &started)
-	registration := identity.PhoneRegistration{RegistrationID: started.ID, PhoneCode: "x", EmailCode: "x",
+	testWorld.do("", "POST", "/auth/email/start", gin.H{"phone": "+9779800000002", "email": "hari@yopmail.com"}, 200, &started)
+	registration := identity.EmailRegistration{RegistrationID: started.ID, EmailCode: "x",
 		Name: identity.Name{FirstName: "Hari", LastName: "Thapa"}, Username: "hari", Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record()}
 	for range 5 {
-		testWorld.do("", "POST", "/auth/phone/register", registration, 400, nil)
+		testWorld.do("", "POST", "/auth/email/register", registration, 400, nil)
 	}
-	registration.PhoneCode, registration.EmailCode = testWorld.mail.last["+9779800000002"], testWorld.mail.last["hari@yopmail.com"]
-	testWorld.do("", "POST", "/auth/phone/register", registration, 400, nil)
+	registration.EmailCode = testWorld.mail.last["hari@yopmail.com"]
+	testWorld.do("", "POST", "/auth/email/verify", gin.H{"registration_id": started.ID, "email_code": registration.EmailCode}, 400, nil)
+	testWorld.do("", "POST", "/auth/email/register", registration, 400, nil)
 
 	// Production refuses temporary addresses.
 	testWorld.application.Accounts.Mail = mailcheck.New(true)
-	if code := testWorld.do("", "POST", "/auth/phone/start", gin.H{"phone": "+9779800000003", "email": "x@yopmail.com"}, 400, nil); code != "EMAIL_REJECTED" {
+	if code := testWorld.do("", "POST", "/auth/email/start", gin.H{"phone": "+9779800000003", "email": "x@yopmail.com"}, 400, nil); code != "EMAIL_REJECTED" {
 		t.Fatal(code)
 	}
 	testWorld.google["disposable"] = google.Identity{Subject: "9", Email: "x@mailinator.com"}
