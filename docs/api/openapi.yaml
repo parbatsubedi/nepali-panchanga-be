@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NepaliPanchanga API
-  version: 0.11.0
+  version: 0.12.0
   description: >
     Send "Accept-Language: ne" for Nepali: every `name` and `month_name` then takes the value of its `_ne`
     field (which stays), and `message` and upload-problem `reason` are in Nepali. Without the header, or
@@ -10,6 +10,23 @@ info:
 servers:
   - url: /api
 paths:
+  /locations:
+    get:
+      summary: Provinces, districts and local levels of Nepal (needs the database)
+      parameters:
+        - {name: parent, in: query, required: false, schema: {type: integer}, description: List the places under this one. Without it, the provinces.}
+        - {name: all, in: query, required: false, schema: {type: boolean}, description: Every place, parents first, for a client that keeps a copy.}
+      responses:
+        "200": {description: "data: [{id, parent_id, kind, name, name_ne, latitude, longitude}]; kind is province, district, metropolitan, sub_metropolitan, municipality or rural_municipality"}
+        "400": {description: parent is not a place id}
+  /locations/{id}:
+    get:
+      summary: A place and those above it, province first
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        "200": {description: "data: the path as a list of places"}
+        "404": {description: No such place}
   /health:
     get:
       summary: Liveness check
