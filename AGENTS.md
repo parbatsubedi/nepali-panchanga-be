@@ -46,6 +46,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Location | `internal/modules/location` | B5 |
 | Calling wiring (on when `DATABASE_URL` is set) | `internal/calling`, `cmd/api/puja.go` | C |
 | Sign-up (Google, phone + email codes), devices, sessions | `internal/modules/identity` | C |
+| Roles and permissions (`user`, `admin`; `/api/admin/*`, `api role`, `make admin user=x`) | `internal/modules/identity/roles.go`, `identity/httpapi/roles.go`, `cmd/api/role.go` | C |
 | Public key directory and prekeys | `internal/modules/keys` | C |
 | Conversations, encrypted message relay, blocks | `internal/modules/chat` | C |
 | Contacts by username; user groups | `internal/modules/{contacts,group}` | C |
@@ -64,7 +65,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Test: `make test` (skips database tests) · `make test-db` (throwaway Postgres in Docker)
 - Lint: `make lint`
 - Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit; secrets in `.env`, see `.env.example`)
-- Uploads: set `OFFICIAL_UPLOAD_KEY` to enable; data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
+- Uploads: administrators only (needs accounts); data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
 ## Conventions
 - API base path is `/api`, with no version prefix while the project is being built.

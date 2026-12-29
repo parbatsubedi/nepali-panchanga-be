@@ -65,6 +65,7 @@ func (handler *Handler) Register(router gin.IRouter) {
 		account, err := handler.service.Account(ginContext.Request.Context(), Session(ginContext).UserID)
 		apperr.Write(ginContext, account, err)
 	})
+	handler.registerRoles(router)
 	devices := router.Group("/devices", Require(handler.service, true))
 	devices.POST("/:id/approve", handler.approve)
 	devices.DELETE("/:id", func(ginContext *gin.Context) {

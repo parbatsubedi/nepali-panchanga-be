@@ -20,7 +20,11 @@ down:
 logs:
 	docker compose logs -f api
 
-.PHONY: run build test lint up down logs
+# Make a registered account an administrator: make admin user=ram
+admin:
+	docker compose exec api /api role $(user) admin
+
+.PHONY: run build test lint up down logs admin
 
 # Account, messaging and call tests against a throwaway PostgreSQL (it is wiped).
 test-db:

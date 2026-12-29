@@ -223,6 +223,7 @@ func (identityService *Service) checkNewAccount(username string, identityKey []b
 func (identityService *Service) create(ctx context.Context, user User, newDevice NewDevice) (Result, error) {
 	device := Device{ID: rand.Text(), UserID: user.ID, Name: newDevice.Name, SigningKey: newDevice.SigningKey, DHKey: newDevice.DHKey,
 		IdentitySignature: newDevice.IdentitySignature, Status: "active", CreatedAt: time.Now().UTC()}
+	user.Role = RoleUser // the database default; told to the client
 	var token string
 	err := identityService.Database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		err := transaction.Exec("INSERT INTO users (id, username, phone, email, google_sub, password_hash, identity_key) VALUES (?,?,?,?,?,?,?)",
@@ -404,7 +405,7 @@ func (identityService *Service) Reset(ctx context.Context, credential Credential
 // Session resolves a bearer token on every request, so revocation is immediate.
 func (identityService *Service) Session(ctx context.Context, token string) (Session, error) {
 	var session Session
-	ok, err := one(identityService.Database.WithContext(ctx), &session, `SELECT u.id AS user_id, u.username, d.id AS device_id, d.status
+	ok, err := one(identityService.Database.WithContext(ctx), &session, `SELECT u.id AS user_id, u.username, d.id AS device_id, d.status, u.role
 		FROM sessions s JOIN devices d ON d.id = s.device_id JOIN users u ON u.id = d.user_id
 		WHERE s.token_hash = ? AND s.expires_at > now() AND d.status <> 'revoked'`, hash(token))
 	if err == nil && !ok {
@@ -418,8 +419,9 @@ func (identityService *Service) Logout(ctx context.Context, token string) error 
 }
 
 type Account struct {
-	User    User     `json:"user"`
-	Devices []Device `json:"devices"`
+	User        User         `json:"user"`
+	Devices     []Device     `json:"devices"`
+	Permissions []Permission `json:"permissions"`
 }
 
 func (identityService *Service) Account(ctx context.Context, userID string) (Account, error) {
@@ -428,7 +430,7 @@ func (identityService *Service) Account(ctx context.Context, userID string) (Acc
 	if err != nil {
 		return Account{}, err
 	}
-	account := Account{User: user, Devices: []Device{}}
+	account := Account{User: user, Devices: []Device{}, Permissions: user.Role.Permissions()}
 	err = database.Raw("SELECT "+deviceColumns+" FROM devices WHERE user_id = ? AND status <> 'revoked' ORDER BY created_at", userID).Scan(&account.Devices).Error
 	return account, err
 }

@@ -35,8 +35,11 @@ func main() {
 	healthcheck := flag.Bool("healthcheck", false, "check the running server and exit")
 	flag.Parse()
 	start := run
-	if *healthcheck {
+	switch {
+	case *healthcheck:
 		start = check
+	case flag.Arg(0) == "role":
+		start = func() error { return setRole(flag.Args()[1:]) }
 	}
 	if err := start(); err != nil {
 		slog.Error("api stopped", "error", err)
@@ -96,7 +99,7 @@ func run() error {
 	printed := official.NewService(cfg.DataDir, bs, expected)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	calls, closeCalls, err := callingModules(ctx, cfg)
+	calls, uploadGuard, closeCalls, err := callingModules(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -106,7 +109,7 @@ func run() error {
 		panchangaapi.New(days),
 		patroapi.New(bs, patros),
 		kundaliapi.New(bs, days),
-		officialapi.New(printed, cfg.UploadKey),
+		officialapi.New(printed, uploadGuard),
 	}, calls...)...)
 	// Rate limits are per client address, so name the reverse proxy when there is one.
 	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {

@@ -13,7 +13,9 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 | `POST /auth/challenge` | `device_id` | Returns `nonce` |
 | `POST /auth/login` | (`identifier, password`) or `id_token`, plus (`device_id, signature`) or new `device` | A new device is `pending` |
 | `POST /auth/reset-identity` | credential, `identity_key, device` | Lost phone: revokes all devices |
-| `POST /auth/logout`, `GET /me` | | |
+| `POST /auth/logout`, `GET /me` | | `me` has `user.role` and `permissions` |
+| `GET /admin/admins` | | administrators only |
+| `PUT /admin/users/:username/role` | `role`: `user` or `admin` | administrators only, not on yourself |
 | `POST /devices/{id}/approve` | `identity_signature` | From an active device |
 | `DELETE /devices/{id}` | | Forces new keys everywhere |
 

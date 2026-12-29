@@ -11,7 +11,6 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SHUTDOWN_TIMEOUT: 10s
-      OFFICIAL_UPLOAD_KEY: ${OFFICIAL_UPLOAD_KEY:-}
       DATABASE_URL: postgres://puja:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/puja?sslmode=disable
       LIVEKIT_URL: ${LIVEKIT_URL:-ws://127.0.0.1:7880}
       LIVEKIT_API_URL: http://livekit:7880
