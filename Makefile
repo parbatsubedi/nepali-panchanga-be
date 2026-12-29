@@ -41,6 +41,10 @@ test-db:
 
 .PHONY: test-db
 
+# Read a sealed value in your terminal: make show name=SMTP_PASSWORD (or all).
+show:
+	@go run ./cmd/api secrets show $(name)
+
 # Encrypt the passwords and tokens in .env (ML-KEM-768 + AES-256-GCM).
 encrypt:
 	go run ./cmd/api secrets encrypt
