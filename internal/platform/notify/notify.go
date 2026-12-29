@@ -5,9 +5,9 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"mime"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/smtp"
 	"net/url"
 	"strings"
@@ -15,7 +15,7 @@ import (
 )
 
 type Sender interface {
-	Email(ctx context.Context, to, subject, body string) error
+	Email(ctx context.Context, to string, message Message) error
 	SMS(ctx context.Context, to, body string) error
 }
 
@@ -42,9 +42,9 @@ func New(settings Config) Sender {
 	return &sender{settings: settings, client: &http.Client{Timeout: 10 * time.Second}}
 }
 
-func (messenger *sender) Email(_ context.Context, to, subject, body string) error {
+func (messenger *sender) Email(_ context.Context, to string, message Message) error {
 	if !messenger.settings.MailReady() {
-		slog.Warn("development only: email not sent", "to", to, "body", body)
+		slog.Warn("development only: email not sent", "to", to, "body", message.Text)
 		return nil
 	}
 	host, _, err := net.SplitHostPort(messenger.settings.SMTPAddr)
@@ -55,10 +55,19 @@ func (messenger *sender) Email(_ context.Context, to, subject, body string) erro
 	if messenger.settings.SMTPUser != "" {
 		auth = smtp.PlainAuth("", messenger.settings.SMTPUser, messenger.settings.SMTPPassword, host)
 	}
+	from, err := mail.ParseAddress(messenger.settings.SMTPFrom)
+	if err != nil {
+		return fmt.Errorf("SMTP_FROM: %w", err)
+	}
+	if from.Name == "" {
+		from.Name = "Nepali Panchanga"
+	}
 	// to was validated by mailcheck, so it cannot inject headers.
-	message := "From: " + messenger.settings.SMTPFrom + "\r\nTo: " + to + "\r\nSubject: " + mime.QEncoding.Encode("utf-8", subject) +
-		"\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" + body + "\r\n"
-	return smtp.SendMail(messenger.settings.SMTPAddr, auth, messenger.settings.SMTPFrom, []string{to}, []byte(message))
+	raw, err := Compose(from, to, message)
+	if err != nil {
+		return err
+	}
+	return smtp.SendMail(messenger.settings.SMTPAddr, auth, from.Address, []string{to}, raw)
 }
 
 func (messenger *sender) SMS(ctx context.Context, to, body string) error {
