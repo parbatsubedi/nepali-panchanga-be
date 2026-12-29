@@ -94,6 +94,25 @@ func (chatService *Service) Broadcast(ctx context.Context, conversationID, event
 	}
 }
 
+// Typing tells the others of a direct or group conversation that the caller is
+// writing. Nothing is stored. Pujas are left out: one key press would reach up to
+// a thousand people.
+func (chatService *Service) Typing(ctx context.Context, userID, conversationID string, active bool) error {
+	var devices []string
+	err := chatService.Database.WithContext(ctx).Raw(`SELECT d.id FROM members me
+		JOIN conversations c ON c.id = me.conversation_id AND c.kind <> 'puja'
+		JOIN members m ON m.conversation_id = me.conversation_id AND m.removed_at IS NULL AND m.user_id <> me.user_id
+		JOIN devices d ON d.user_id = m.user_id AND d.status = 'active'
+		WHERE me.conversation_id = ? AND me.user_id = ? AND me.removed_at IS NULL
+		AND NOT EXISTS (SELECT 1 FROM blocks b WHERE (b.blocker_id = m.user_id AND b.blocked_id = me.user_id)
+			OR (b.blocker_id = me.user_id AND b.blocked_id = m.user_id))`, conversationID, userID).Scan(&devices).Error
+	if err != nil || len(devices) == 0 {
+		return err
+	}
+	chatService.Events.Notify(devices, "typing", map[string]any{"conversation_id": conversationID, "user_id": userID, "active": active})
+	return nil
+}
+
 // Blocked reports whether either user has blocked the other.
 func Blocked(database *gorm.DB, userID, otherUserID string) (bool, error) {
 	var blocked bool
