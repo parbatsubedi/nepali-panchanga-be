@@ -46,6 +46,10 @@ drik, so on a few days (18 in 2083) the sunrise tithi is shown as already ended.
 uses modern apparent positions. Sunrise, sunset, moonrise and `degrees` are
 always drik.
 
+## Calls and messaging
+Accounts, end-to-end encrypted messaging, pujas and audio/video calls: see
+[docs/api/calling.md](docs/api/calling.md) and [docs/security/e2ee.md](docs/security/e2ee.md).
+
 ## Limitations
 - Not verified against any official Nepali Panchanga.
 - ΔT uses the Espenak-Meeus polynomials. It is a prediction for future years, and

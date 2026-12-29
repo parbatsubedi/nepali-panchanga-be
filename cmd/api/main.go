@@ -94,15 +94,25 @@ func run() error {
 		return err
 	}
 	printed := official.NewService(cfg.DataDir, bs, expected)
-	router := server.NewRouter(log,
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	calls, closeCalls, err := callingModules(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer closeCalls()
+	router := server.NewRouter(log, append([]server.Module{
 		httpapi.New(astro),
 		panchangaapi.New(days),
 		patroapi.New(bs, patros),
 		kundaliapi.New(bs, days),
-		officialapi.New(printed, cfg.UploadKey))
+		officialapi.New(printed, cfg.UploadKey),
+	}, calls...)...)
+	// Rate limits are per client address, so name the reverse proxy when there is one.
+	if err := router.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		return fmt.Errorf("TRUSTED_PROXIES: %w", err)
+	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	l, err := net.Listen("tcp", cfg.Addr)
 	if err != nil {
 		return err

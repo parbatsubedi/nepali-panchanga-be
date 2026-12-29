@@ -1,0 +1,139 @@
+// Package httpapi serves sign-up, sign-in and device management.
+package httpapi
+
+import (
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"nepali-panchanga-be/internal/modules/identity"
+	"nepali-panchanga-be/internal/platform/apperr"
+)
+
+const sessionKey = "session"
+
+type Handler struct{ service *identity.Service }
+
+func New(service *identity.Service) *Handler { return &Handler{service} }
+
+// Token returns the bearer token of a request.
+func Token(ginContext *gin.Context) string {
+	token, _ := strings.CutPrefix(ginContext.GetHeader("Authorization"), "Bearer ")
+	return token
+}
+
+// Session is the device that Require let through.
+func Session(ginContext *gin.Context) identity.Session {
+	stored, _ := ginContext.Get(sessionKey)
+	session, _ := stored.(identity.Session)
+	return session
+}
+
+// Require admits signed-in devices; with active set, only approved ones.
+func Require(service *identity.Service, active bool) gin.HandlerFunc {
+	return func(ginContext *gin.Context) {
+		session, err := service.Session(ginContext.Request.Context(), Token(ginContext))
+		if err == nil && active && !session.Active() {
+			err = apperr.New(403, "DEVICE_PENDING", "Approve this device from one already signed in")
+		}
+		if err != nil {
+			apperr.Write(ginContext, nil, err)
+			return
+		}
+		ginContext.Set(sessionKey, session)
+	}
+}
+
+func (handler *Handler) Register(router gin.IRouter) {
+	auth := router.Group("/auth", apperr.NewLimiter(20, time.Minute).PerIP())
+	auth.POST("/phone/start", handler.startPhone)
+	auth.POST("/phone/register", handler.registerPhone)
+	auth.POST("/google/register", handler.registerGoogle)
+	auth.POST("/challenge", handler.challenge)
+	auth.POST("/login", handler.login)
+	auth.POST("/reset-identity", handler.reset)
+	auth.POST("/logout", Require(handler.service, false), func(ginContext *gin.Context) {
+		err := handler.service.Logout(ginContext.Request.Context(), Token(ginContext))
+		if err == nil {
+			handler.service.Events.Disconnect(Session(ginContext).DeviceID)
+		}
+		apperr.Write(ginContext, nil, err)
+	})
+
+	router.GET("/me", Require(handler.service, false), func(ginContext *gin.Context) {
+		account, err := handler.service.Account(ginContext.Request.Context(), Session(ginContext).UserID)
+		apperr.Write(ginContext, account, err)
+	})
+	devices := router.Group("/devices", Require(handler.service, true))
+	devices.POST("/:id/approve", handler.approve)
+	devices.DELETE("/:id", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.Revoke(ginContext.Request.Context(), Session(ginContext), ginContext.Param("id")))
+	})
+}
+
+func (handler *Handler) startPhone(ginContext *gin.Context) {
+	var request struct {
+		Phone string `json:"phone"`
+		Email string `json:"email"`
+	}
+	if apperr.Bind(ginContext, &request) {
+		id, err := handler.service.StartPhone(ginContext.Request.Context(), request.Phone, request.Email)
+		apperr.Write(ginContext, gin.H{"registration_id": id}, err)
+	}
+}
+
+func (handler *Handler) registerPhone(ginContext *gin.Context) {
+	var request identity.PhoneRegistration
+	if apperr.Bind(ginContext, &request) {
+		result, err := handler.service.RegisterPhone(ginContext.Request.Context(), request)
+		apperr.Write(ginContext, result, err)
+	}
+}
+
+func (handler *Handler) registerGoogle(ginContext *gin.Context) {
+	var request identity.GoogleRegistration
+	if apperr.Bind(ginContext, &request) {
+		result, err := handler.service.RegisterGoogle(ginContext.Request.Context(), request)
+		apperr.Write(ginContext, result, err)
+	}
+}
+
+func (handler *Handler) challenge(ginContext *gin.Context) {
+	var request struct {
+		DeviceID string `json:"device_id"`
+	}
+	if apperr.Bind(ginContext, &request) {
+		nonce, err := handler.service.Challenge(ginContext.Request.Context(), request.DeviceID)
+		apperr.Write(ginContext, gin.H{"nonce": nonce}, err)
+	}
+}
+
+func (handler *Handler) login(ginContext *gin.Context) {
+	var request identity.Login
+	if apperr.Bind(ginContext, &request) {
+		result, err := handler.service.SignIn(ginContext.Request.Context(), request)
+		apperr.Write(ginContext, result, err)
+	}
+}
+
+func (handler *Handler) reset(ginContext *gin.Context) {
+	var request struct {
+		identity.Credential
+		IdentityKey []byte             `json:"identity_key"`
+		Device      identity.NewDevice `json:"device"`
+	}
+	if apperr.Bind(ginContext, &request) {
+		result, err := handler.service.Reset(ginContext.Request.Context(), request.Credential, request.IdentityKey, request.Device)
+		apperr.Write(ginContext, result, err)
+	}
+}
+
+func (handler *Handler) approve(ginContext *gin.Context) {
+	var request struct {
+		IdentitySignature []byte `json:"identity_signature"`
+	}
+	if apperr.Bind(ginContext, &request) {
+		apperr.Write(ginContext, nil, handler.service.Approve(ginContext.Request.Context(), Session(ginContext), ginContext.Param("id"), request.IdentitySignature))
+	}
+}

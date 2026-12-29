@@ -21,3 +21,12 @@ logs:
 	docker compose logs -f api
 
 .PHONY: run build test lint up down logs
+
+# Account, messaging and call tests against a throwaway PostgreSQL (it is wiped).
+test-db:
+	docker run -d --rm --name puja-test-db -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:17-alpine
+	until docker exec puja-test-db pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+	TEST_DATABASE_URL=postgres://postgres:test@127.0.0.1:55432/postgres?sslmode=disable go test -race -count=1 ./tests/feature/calling; \
+		status=$$?; docker stop puja-test-db >/dev/null; exit $$status
+
+.PHONY: test-db

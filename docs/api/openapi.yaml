@@ -1,7 +1,12 @@
 openapi: 3.0.3
 info:
   title: NepaliPanchanga API
-  version: 0.8.0
+  version: 0.9.0
+  description: >
+    Send "Accept-Language: ne" for Nepali: every `name` and `month_name` then takes the value of its `_ne`
+    field (which stays), and `message` and upload-problem `reason` are in Nepali. Without the header, or
+    with `en`, responses are in English. Codes, ids and numbers never change. Responses carry
+    `Content-Language` and `Vary: Accept-Language`.
 servers:
   - url: /api
 paths:

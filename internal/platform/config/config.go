@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strings"
 	"time"
+
+	"nepali-panchanga-be/internal/platform/notify"
 )
 
 type Config struct {
@@ -16,7 +19,20 @@ type Config struct {
 	// DataDir keeps the uploaded panchanga; UploadKey, if set, allows uploading.
 	DataDir   string
 	UploadKey string
+
+	// DatabaseURL, when set, turns on accounts, messaging, pujas and calls.
+	DatabaseURL    string
+	TrustedProxies []string
+	// WebOrigins are the hosts of web pages that may open the WebSocket.
+	WebOrigins    []string
+	GoogleClients []string
+	Notify        notify.Config
+	// LiveKit is optional: without it the call endpoints answer 503.
+	LiveKitURL, LiveKitAPIURL, LiveKitKey, LiveKitSecret string
 }
+
+// Production turns on the strict account rules.
+func (c Config) Production() bool { return c.Environment == "production" }
 
 func Load() (Config, error) {
 	c := Config{
@@ -33,7 +49,39 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("SHUTDOWN_TIMEOUT must be a positive duration")
 	}
 	c.ShutdownTimeout = d
-	return c, nil
+	return c, c.loadCalls()
+}
+
+func (c *Config) loadCalls() error {
+	c.DatabaseURL = os.Getenv("DATABASE_URL")
+	c.TrustedProxies = list("TRUSTED_PROXIES")
+	c.WebOrigins = list("WS_ALLOWED_ORIGINS")
+	c.GoogleClients = list("GOOGLE_CLIENT_IDS")
+	c.Notify = notify.Config{
+		SMTPAddr: os.Getenv("SMTP_ADDR"), SMTPUser: os.Getenv("SMTP_USER"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"), SMTPFrom: os.Getenv("SMTP_FROM"),
+		SMSURL: os.Getenv("SMS_URL"), SMSToken: os.Getenv("SMS_TOKEN"), SMSFrom: os.Getenv("SMS_FROM"),
+	}
+	c.LiveKitURL, c.LiveKitAPIURL = os.Getenv("LIVEKIT_URL"), os.Getenv("LIVEKIT_API_URL")
+	c.LiveKitKey, c.LiveKitSecret = os.Getenv("LIVEKIT_API_KEY"), os.Getenv("LIVEKIT_API_SECRET")
+	set := 0
+	for _, v := range []string{c.LiveKitURL, c.LiveKitAPIURL, c.LiveKitKey, c.LiveKitSecret} {
+		if v != "" {
+			set++
+		}
+	}
+	if set != 0 && set != 4 {
+		return fmt.Errorf("set all of LIVEKIT_URL, LIVEKIT_API_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, or none")
+	}
+	// In production a code must really be delivered, never written to the log.
+	if c.Production() && c.DatabaseURL != "" && (c.Notify.SMTPAddr == "" || c.Notify.SMSURL == "") {
+		return fmt.Errorf("production needs SMTP_ADDR and SMS_URL")
+	}
+	return nil
+}
+
+func list(key string) []string {
+	return strings.FieldsFunc(os.Getenv(key), func(r rune) bool { return r == ',' || r == ' ' })
 }
 
 func env(key, fallback string) string {

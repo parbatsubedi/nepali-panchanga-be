@@ -1,0 +1,63 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"time"
+
+	"nepali-panchanga-be/internal/calling"
+	callapi "nepali-panchanga-be/internal/modules/call/httpapi"
+	chatapi "nepali-panchanga-be/internal/modules/chat/httpapi"
+	contactsapi "nepali-panchanga-be/internal/modules/contacts/httpapi"
+	groupapi "nepali-panchanga-be/internal/modules/group/httpapi"
+	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
+	keysapi "nepali-panchanga-be/internal/modules/keys/httpapi"
+	pujaapi "nepali-panchanga-be/internal/modules/puja/httpapi"
+	"nepali-panchanga-be/internal/platform/config"
+	"nepali-panchanga-be/internal/platform/database"
+	"nepali-panchanga-be/internal/platform/server"
+	"nepali-panchanga-be/migrations"
+)
+
+// calling returns the account, messaging and call modules, or none without a
+// database, so that the patro API still runs on its own.
+func callingModules(ctx context.Context, appConfig config.Config) ([]server.Module, func(), error) {
+	if appConfig.DatabaseURL == "" {
+		slog.Info("DATABASE_URL not set: accounts, messaging and calls are off")
+		return nil, func() {}, nil
+	}
+	connection, err := database.Open(ctx, appConfig.DatabaseURL)
+	if err != nil {
+		return nil, nil, err
+	}
+	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
+		return nil, nil, err
+	}
+	application := calling.New(connection, appConfig)
+	go purge(ctx, application)
+	return []server.Module{
+		identityapi.New(application.Accounts),
+		keysapi.New(application.Keys, application.Accounts, application.Hub),
+		chatapi.New(application.Chat, application.Accounts),
+		contactsapi.New(application.Contacts, application.Accounts),
+		groupapi.New(application.Groups, application.Accounts),
+		pujaapi.New(application.Pujas, application.Accounts),
+		callapi.New(application.Calls, application.Accounts),
+		application.Hub,
+	}, application.Hub.Close, nil
+}
+
+func purge(ctx context.Context, application *calling.App) {
+	ticker := time.NewTicker(time.Hour)
+	defer ticker.Stop()
+	for {
+		if err := application.Chat.Purge(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("purge messages", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
