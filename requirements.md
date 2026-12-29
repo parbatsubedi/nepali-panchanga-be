@@ -41,3 +41,7 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 
 ## Language
 Responses follow `Accept-Language` (`ne` or `en`, default English): names, messages and verification email/SMS.
+
+## Access
+- Roles `user` and `admin`; routes check permissions. Only administrators upload the official panchanga
+  and assign roles. The first administrator is made on the server (`make admin user=<name>`).
