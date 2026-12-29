@@ -8,6 +8,8 @@ import (
 	"nepali-panchanga-be/internal/calling"
 	callapi "nepali-panchanga-be/internal/modules/call/httpapi"
 	chatapi "nepali-panchanga-be/internal/modules/chat/httpapi"
+	contactsapi "nepali-panchanga-be/internal/modules/contacts/httpapi"
+	groupapi "nepali-panchanga-be/internal/modules/group/httpapi"
 	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
 	keysapi "nepali-panchanga-be/internal/modules/keys/httpapi"
 	pujaapi "nepali-panchanga-be/internal/modules/puja/httpapi"
@@ -37,6 +39,8 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		identityapi.New(application.Accounts),
 		keysapi.New(application.Keys, application.Accounts, application.Hub),
 		chatapi.New(application.Chat, application.Accounts),
+		contactsapi.New(application.Contacts, application.Accounts),
+		groupapi.New(application.Groups, application.Accounts),
 		pujaapi.New(application.Pujas, application.Accounts),
 		callapi.New(application.Calls, application.Accounts),
 		application.Hub,

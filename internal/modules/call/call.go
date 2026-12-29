@@ -73,8 +73,15 @@ func allowed(transaction *gorm.DB, conversationID, userID string) (chat.Conversa
 	return conversation, err
 }
 
+// hosts reports whether the role runs the conversation. Both sides of a direct one do.
 func hosts(conversation chat.Conversation) bool {
 	return conversation.Kind == chat.KindDirect || conversation.Role == chat.RoleHost || conversation.Role == chat.RoleCohost
+}
+
+// participates reports whether the user may start a call and be on camera: anyone
+// in a direct chat or a group, but only the hosts of a puja.
+func participates(conversation chat.Conversation) bool {
+	return conversation.Kind == chat.KindGroup || hosts(conversation)
 }
 
 // Start rings a conversation, or returns the call already running. In a puja
@@ -90,7 +97,7 @@ func (callService *Service) Start(ctx context.Context, caller identity.Session, 
 		if err != nil {
 			return err
 		}
-		if !hosts(conversation) {
+		if !participates(conversation) {
 			return apperr.Forbidden("Only a host can start the call")
 		}
 		id := rand.Text()
@@ -150,7 +157,7 @@ func (callService *Service) Join(ctx context.Context, caller identity.Session, c
 		if err != nil {
 			return err
 		}
-		ticket.Epoch, ticket.CanPublish = conversation.Epoch, hosts(conversation)
+		ticket.Epoch, ticket.CanPublish = conversation.Epoch, participates(conversation)
 		if !ticket.CanPublish {
 			err = transaction.Raw("SELECT attendees_can_publish FROM pujas WHERE id = ?", conversation.ID).Scan(&ticket.CanPublish).Error
 		}
@@ -178,7 +185,7 @@ func (callService *Service) End(ctx context.Context, caller identity.Session, ca
 		if err != nil {
 			return err
 		}
-		if !hosts(conversation) {
+		if !hosts(conversation) && call.StartedBy != caller.UserID {
 			return apperr.Forbidden("Only a host can end the call")
 		}
 		return nil

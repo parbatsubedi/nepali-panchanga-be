@@ -15,6 +15,7 @@ import (
 const (
 	KindDirect = "direct"
 	KindPuja   = "puja"
+	KindGroup  = "group"
 
 	RoleHost   = "host"
 	RoleCohost = "cohost"
@@ -206,6 +207,11 @@ func (chatService *Service) Block(ctx context.Context, userID, targetID string, 
 	database := chatService.Database.WithContext(ctx)
 	if !block {
 		return database.Exec("DELETE FROM blocks WHERE blocker_id = ? AND blocked_id = ?", userID, targetID).Error
+	}
+	err := database.Exec(`DELETE FROM contacts WHERE (requester_id = ? AND addressee_id = ?)
+		OR (requester_id = ? AND addressee_id = ?)`, userID, targetID, targetID, userID).Error
+	if err != nil {
+		return err
 	}
 	return database.Exec("INSERT INTO blocks (blocker_id, blocked_id) SELECT ?, id FROM users WHERE id = ? AND id <> ? ON CONFLICT DO NOTHING",
 		userID, targetID, userID).Error

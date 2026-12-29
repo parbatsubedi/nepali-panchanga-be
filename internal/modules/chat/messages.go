@@ -133,7 +133,7 @@ func (chatService *Service) Send(ctx context.Context, caller identity.Session, o
 			return err
 		}
 		if outgoing.Ciphertext != nil {
-			if conversation.Kind != KindPuja {
+			if conversation.Kind == KindDirect {
 				return apperr.Invalid("A direct message needs one ciphertext per device")
 			}
 			if outgoing.Epoch != conversation.Epoch {

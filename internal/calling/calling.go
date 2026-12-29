@@ -6,6 +6,8 @@ import (
 
 	"nepali-panchanga-be/internal/modules/call"
 	"nepali-panchanga-be/internal/modules/chat"
+	"nepali-panchanga-be/internal/modules/contacts"
+	"nepali-panchanga-be/internal/modules/group"
 	"nepali-panchanga-be/internal/modules/identity"
 	"nepali-panchanga-be/internal/modules/keys"
 	"nepali-panchanga-be/internal/modules/puja"
@@ -18,6 +20,8 @@ import (
 )
 
 type App struct {
+	Contacts *contacts.Service
+	Groups   *group.Service
 	Accounts *identity.Service
 	Keys     *keys.Service
 	Chat     *chat.Service
@@ -41,6 +45,8 @@ func New(database *gorm.DB, appConfig config.Config) *App {
 	accounts.DevicesRevoked = calls.RemoveDevices
 	hub.Accounts, hub.Chat = accounts, messages
 	return &App{
+		Contacts: &contacts.Service{Database: database, Events: hub},
+		Groups:   &group.Service{Database: database, Chat: messages, Removed: calls.RemoveUser},
 		Accounts: accounts,
 		Keys:     &keys.Service{Database: database},
 		Chat:     messages,

@@ -32,6 +32,21 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 Errors to handle: `DEVICE_LIST_MISMATCH` (`details.missing`, `details.extra`), `EPOCH_MISMATCH`
 (`details.epoch`), `DEVICE_PENDING`, `KEY_ID_REUSED`, `RATE_LIMITED`.
 
+## Contacts and groups
+| Method and path | Body | Notes |
+|---|---|---|
+| `POST /contacts` | `username` | Sends a request; accepts if they had asked you |
+| `GET /contacts` | | `status`: `accepted`, `incoming`, `outgoing` |
+| `POST /contacts/{userId}/accept`, `DELETE /contacts/{userId}` | | Delete also refuses or withdraws; blocking deletes too |
+| `POST /groups` | `name, users[]` (usernames) | Only your accepted contacts; up to 256 members |
+| `GET /groups`, `PATCH /groups/{id}` | `name` | |
+| `POST /groups/{id}/members` | `users[]` | Admins, adding their own contacts |
+| `DELETE /groups/{id}/members/{userId}` | | Remove, or leave; if the creator leaves, another member takes over |
+| `PUT /groups/{id}/members/{userId}/role` | `role`: `cohost` (admin) or `member` | |
+
+Group messages, rosters and calls use the conversation endpoints with the group id. Any member can
+start a call and be on camera.
+
 ## Pujas
 | Method and path | Body |
 |---|---|
@@ -54,7 +69,7 @@ Errors to handle: `DEVICE_LIST_MISMATCH` (`details.missing`, `details.extra`), `
 ## WebSocket `GET /api/ws`
 First frame within 5 s: `{"type":"auth","data":{"token":"..."}}`.
 Client: `message.send` (body as above plus `conversation_id`), `inbox.ack`; replies are `result` or `error` with your `ref`.
-Server: `ready`, `message.new`, `roster.changed`, `puja.changed`, `call.ringing`, `call.declined`, `call.ended`,
+Server: `ready`, `message.new`, `roster.changed`, `contacts.changed`, `puja.changed`, `call.ringing`, `call.declined`, `call.ended`,
 `device.changed`, `prekeys.low`. On reconnect, read `/inbox`: pushes are not stored.
 
 ## Configuration

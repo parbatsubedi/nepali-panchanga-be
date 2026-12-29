@@ -34,6 +34,7 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 
 ## Puja calling and messaging
 - Accounts only by Google sign-in or mobile number; email verified; production refuses disposable addresses.
+- Contacts by username (request and accept); users make groups from their contacts.
 - Audio/video calls with no time limit via self-hosted LiveKit; group size bounded by `max_members` and server capacity.
 - Content end-to-end encrypted by the app with post-quantum key agreement; server holds public keys and ciphertext only.
 - PostgreSQL through GORM with SQL migrations; the patro API still runs without it.

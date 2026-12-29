@@ -27,6 +27,8 @@ import (
 	"nepali-panchanga-be/internal/calling"
 	"nepali-panchanga-be/internal/modules/call/httpapi"
 	chatapi "nepali-panchanga-be/internal/modules/chat/httpapi"
+	contactsapi "nepali-panchanga-be/internal/modules/contacts/httpapi"
+	groupapi "nepali-panchanga-be/internal/modules/group/httpapi"
 	"nepali-panchanga-be/internal/modules/identity"
 	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
 	"nepali-panchanga-be/internal/modules/keys"
@@ -119,7 +121,7 @@ func newWorld(t *testing.T) *world {
 	testWorld.application.Accounts.Send, testWorld.application.Accounts.Google = testWorld.mail, testWorld.google
 	application := testWorld.application
 	apiServer := httptest.NewServer(server.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)),
-		identityapi.New(application.Accounts), keysapi.New(application.Keys, application.Accounts, application.Hub), chatapi.New(application.Chat, application.Accounts),
+		identityapi.New(application.Accounts), keysapi.New(application.Keys, application.Accounts, application.Hub), chatapi.New(application.Chat, application.Accounts), contactsapi.New(application.Contacts, application.Accounts), groupapi.New(application.Groups, application.Accounts),
 		pujaapi.New(application.Pujas, application.Accounts), httpapi.New(application.Calls, application.Accounts), application.Hub))
 	t.Cleanup(apiServer.Close)
 	t.Cleanup(application.Hub.Close)

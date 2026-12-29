@@ -37,7 +37,7 @@ One-time EC prekeys carry no signature; every KEM prekey does.
    post-quantum recovery during a session the library needs a post-quantum ratchet. libsignal is
    AGPL and uses a 1024-size KEM, so it is not wire-compatible with this suite as it stands.
 
-## Puja group messages
+## Group messages (user groups and pujas)
 - Each sender makes a sender key and hands it to every member device as a `key` message over the
   pairwise sessions, then sends one `ciphertext` with the current `epoch`.
 - `EPOCH_MISMATCH` (someone was removed, or a device revoked): make a new sender key, share it, resend.
