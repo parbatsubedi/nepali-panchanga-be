@@ -62,9 +62,8 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Run: `make run`
 - Build: `make build`
 - Test: `make test` (skips database tests) · `make test-db` (throwaway Postgres in Docker)
-- Calls stack: `docker compose -f docker-compose.yml -f docker-compose.calls.yml up -d --build --wait`
 - Lint: `make lint`
-- Docker: `make up`, `make down`, `make logs`
+- Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit; secrets in `.env`, see `.env.example`)
 - Uploads: set `OFFICIAL_UPLOAD_KEY` to enable; data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
 ## Conventions
