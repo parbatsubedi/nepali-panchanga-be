@@ -31,3 +31,9 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 - Own, source-traced mathematics. No third-party calendar dataset or app output in the product or tests.
 - Primary sources first. Profiles and rules are immutable and versioned.
 - Report per stage: established, primary-confirmed, derived, secondary, uncertain, discrepancies, next.
+
+## Puja calling and messaging
+- Accounts only by Google sign-in or mobile number; email verified; production refuses disposable addresses.
+- Audio/video calls with no time limit via self-hosted LiveKit; group size bounded by `max_members` and server capacity.
+- Content end-to-end encrypted by the app with post-quantum key agreement; server holds public keys and ciphertext only.
+- PostgreSQL through GORM with SQL migrations; the patro API still runs without it.

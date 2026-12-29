@@ -44,11 +44,22 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | AD↔BS conversion over engine years | `internal/modules/calendar` | B4 |
 | Verified month starts (override the engine) | `internal/modules/calendar/{verified.go,data/verified.csv}` | B4 |
 | Location | `internal/modules/location` | B5 |
+| Calling wiring (on when `DATABASE_URL` is set) | `internal/calling`, `cmd/api/puja.go` | C |
+| Sign-up (Google, phone + email codes), devices, sessions | `internal/modules/identity` | C |
+| Public key directory and prekeys | `internal/modules/keys` | C |
+| Conversations, encrypted message relay, blocks | `internal/modules/chat` | C |
+| Pujas, roles, invites | `internal/modules/puja` | C |
+| Audio/video calls (LiveKit) | `internal/modules/call`, `internal/platform/livekit` | C |
+| WebSocket `/api/ws` | `internal/modules/realtime` | C |
+| Email validity and disposable list, email/SMS, Google tokens | `internal/platform/{mailcheck,notify,google}` | C |
+| Database, migrations | `internal/platform/database`, `migrations/` | C |
+| API and encryption protocol | `docs/api/calling.md`, `docs/security/e2ee.md` | C |
 
 ## Commands
 - Run: `make run`
 - Build: `make build`
-- Test: `make test`
+- Test: `make test` (skips database tests) · `make test-db` (throwaway Postgres in Docker)
+- Calls stack: `docker compose -f docker-compose.yml -f docker-compose.calls.yml up -d --build --wait`
 - Lint: `make lint`
 - Docker: `make up`, `make down`, `make logs`
 - Uploads: set `OFFICIAL_UPLOAD_KEY` to enable; data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`

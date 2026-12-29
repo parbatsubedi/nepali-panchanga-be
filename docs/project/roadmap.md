@@ -64,3 +64,7 @@ Data research runs in parallel from B0, because it has no code dependency.
 ## Later
 Frontend patro, then users, documents and storage, Kundali, pandit, puja booking,
 samagri, payments, notifications.
+
+## C: Puja calling and messaging
+Built: accounts, devices, prekeys, encrypted relay, pujas, calls, WebSocket. Next: the mobile app,
+push notifications, TURN and TLS deployment, signed membership changes, load test, security review.
