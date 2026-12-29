@@ -67,7 +67,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Lint: `make lint`
 - Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit, pgAdmin on 5051; secrets in `.env`, see `.env.example`)
 - Secrets in `.env` are sealed: `make encrypt`; read one with `make show name=X`; start with `make up|tunnel|run`, not bare compose (`internal/platform/sealed`, `cmd/api/secrets.go`; key in `~/.config/nepali-panchanga/`)
-- Logs: JSON, one line per request with error code and cause; `make history`, `make errors` (kept in the `data` volume)
+- Logs: JSON, one line per request with error code and cause; saved to `storage/logs/api.log`
 - Public address: `make tunnel` (ngrok + `deploy/tunnel/nginx.conf`; `NGROK_AUTHTOKEN`, `NGROK_DOMAIN` in `.env`)
 - Uploads: administrators only (needs accounts); data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
