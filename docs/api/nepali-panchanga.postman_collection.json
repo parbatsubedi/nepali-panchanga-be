@@ -1,0 +1,3003 @@
+{
+  "info": {
+    "name": "Nepali Panchanga API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Import this and the environment file beside it. Read README.md in docs/api first. The WebSocket /ws is not an HTTP request: in Postman make a WebSocket request to it."
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Sign up and sign in",
+      "item": [
+        {
+          "name": "POST /auth/username",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/username",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "username"
+              ]
+            },
+            "description": "Suggest a free username (ask before registering: the device is signed over it)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"{{first_name}}\",\n  \"last_name\": \"{{last_name}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"username\", data.username);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/email/start",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/email/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "email",
+                "start"
+              ]
+            },
+            "description": "Step 1: send a code to the email",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{phone}}\",\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"registration_id\", data.registration_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/email/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/email/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "email",
+                "verify"
+              ]
+            },
+            "description": "Step 2: check the code (5 tries, 10 minutes)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{registration_id}}\",\n  \"email_code\": \"{{email_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/email/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/email/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "email",
+                "register"
+              ]
+            },
+            "description": "Step 3: create the account. Returns no token; sign in next",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"registration_id\": \"{{registration_id}}\",\n  \"email_code\": \"{{email_code}}\",\n  \"first_name\": \"{{first_name}}\",\n  \"last_name\": \"{{last_name}}\",\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"identity_key\": \"{{identity_key}}\",\n  \"device\": {\n    \"name\": \"postman\",\n    \"signing_key\": \"{{signing_key}}\",\n    \"dh_key\": \"{{dh_key}}\",\n    \"identity_signature\": \"{{identity_signature}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"device_id\", data.device.id);",
+                  "  keep(\"user_id\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/google/register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/google/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "google",
+                "register"
+              ]
+            },
+            "description": "Create an account with a Google ID token (signs in)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_token\": \"{{google_id_token}}\",\n  \"first_name\": \"{{first_name}}\",\n  \"last_name\": \"{{last_name}}\",\n  \"username\": \"{{username}}\",\n  \"identity_key\": \"{{identity_key}}\",\n  \"device\": {\n    \"name\": \"postman\",\n    \"signing_key\": \"{{signing_key}}\",\n    \"dh_key\": \"{{dh_key}}\",\n    \"identity_signature\": \"{{identity_signature}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"token\", data.token);",
+                  "  keep(\"device_id\", data.device.id);",
+                  "  keep(\"user_id\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/challenge",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/challenge",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "challenge"
+              ]
+            },
+            "description": "Nonce for a known device to sign (single use, 5 minutes)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"device_id\": \"{{device_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"nonce\", data.nonce);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in from a known device: password (or id_token) plus a signature over the nonce\n\nAlso: Sign in from a new device: it stays pending until approved: {\"identifier\": \"{{username}}\", \"password\": \"{{password}}\", \"device\": {\"name\": \"postman\", \"signing_key\": \"{{signing_key}}\", \"dh_key\": \"{{dh_key}}\"}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"device_id\": \"{{device_id}}\",\n  \"signature\": \"{{login_signature}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"token\", data.token);",
+                  "  keep(\"user_id\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/reset-identity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/reset-identity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "reset-identity"
+              ]
+            },
+            "description": "Lost device: new identity key, ALL other devices removed, this one active",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"identity_key\": \"{{identity_key}}\",\n  \"device\": {\n    \"name\": \"postman\",\n    \"signing_key\": \"{{signing_key}}\",\n    \"dh_key\": \"{{dh_key}}\",\n    \"identity_signature\": \"{{identity_signature}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"token\", data.token);",
+                  "  keep(\"device_id\", data.device.id);",
+                  "  keep(\"user_id\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "End this session"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (new-device)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in from a known device: password (or id_token) plus a signature over the nonce\n\nAlso: Sign in from a new device: it stays pending until approved: {\"identifier\": \"{{username}}\", \"password\": \"{{password}}\", \"device\": {\"name\": \"postman\", \"signing_key\": \"{{signing_key}}\", \"dh_key\": \"{{dh_key}}\"}}",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"device\": {\n    \"name\": \"postman\",\n    \"signing_key\": \"{{signing_key}}\",\n    \"dh_key\": \"{{dh_key}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"token\", data.token);",
+                  "  keep(\"pending_device_id\", data.device.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Account and devices",
+      "item": [
+        {
+          "name": "GET /me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Who am I, my devices and permissions"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"user_id\", data.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /me",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Change first and last name",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Ram\",\n  \"last_name\": \"Sharma\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /devices/{id}/approve",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/{{pending_device_id}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices",
+                "{{pending_device_id}}",
+                "approve"
+              ]
+            },
+            "description": "Approve a pending device (signature by the identity key)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identity_signature\": \"{{approval_signature}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /devices/{id}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/devices/{{pending_device_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "devices",
+                "{{pending_device_id}}"
+              ]
+            },
+            "description": "Remove a device; new keys everywhere"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Encryption keys",
+      "item": [
+        {
+          "name": "PUT /keys",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/keys",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "keys"
+              ]
+            },
+            "description": "Upload this device public prekeys; ids only increase",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signed_ec\": {\n    \"key_id\": 1,\n    \"public_key\": \"{{ec_public_key}}\",\n    \"signature\": \"{{ec_signature}}\"\n  },\n  \"last_resort_kem\": {\n    \"key_id\": 1,\n    \"public_key\": \"{{kem_public_key}}\",\n    \"signature\": \"{{kem_signature}}\"\n  },\n  \"one_time_ec\": [\n    {\n      \"key_id\": 2,\n      \"public_key\": \"{{one_time_ec_key}}\"\n    }\n  ],\n  \"one_time_kem\": [\n    {\n      \"key_id\": 2,\n      \"public_key\": \"{{kem_public_key}}\",\n      \"signature\": \"{{one_time_kem_sig}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /keys/count",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/keys/count",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "keys",
+                "count"
+              ]
+            },
+            "description": "One-time prekeys left; refill below 20"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /users/{id}/prekey-bundles",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{contact_user_id}}/prekey-bundles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{contact_user_id}}",
+                "prekey-bundles"
+              ]
+            },
+            "description": "One bundle per active device of a user you share a conversation with"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Contacts",
+      "item": [
+        {
+          "name": "GET /users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?q=test",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "test",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Search people: 3 to 60 letters of a username or name (30 a minute)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"contact_user_id\", data[0] && data[0].user_id);",
+                  "  keep(\"contact_username\", data[0] && data[0].username);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /contacts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            },
+            "description": "My contacts and requests"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /contacts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts"
+              ]
+            },
+            "description": "Send a request (accepts it if they had asked you)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{contact_username}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"contact_user_id\", data.user_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /contacts/{userId}/accept",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contact_user_id}}/accept",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contact_user_id}}",
+                "accept"
+              ]
+            },
+            "description": "Accept a request"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /contacts/{userId}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/contacts/{{contact_user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "contacts",
+                "{{contact_user_id}}"
+              ]
+            },
+            "description": "Remove, refuse or withdraw"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /users/{id}/block",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{contact_user_id}}/block",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{contact_user_id}}",
+                "block"
+              ]
+            },
+            "description": "Block a user (also removes the contact)"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /users/{id}/block",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{contact_user_id}}/block",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{contact_user_id}}",
+                "block"
+              ]
+            },
+            "description": "Unblock"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "GET /conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations"
+              ]
+            },
+            "description": "All my conversations (direct, group and puja)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"conversation_id\", data[0] && data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /conversations/direct",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/direct",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "direct"
+              ]
+            },
+            "description": "Open (or find) a one to one conversation",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": \"{{contact_username}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"conversation_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /conversations/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversation_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversation_id}}"
+              ]
+            },
+            "description": "Roster: members with identity and device keys"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"epoch\", data.epoch);",
+                  "  keep(\"recipient_device_id\", (((data.members.find(m => m.user_id !== pm.environment.get(\"user_id\"))||{}).devices||[])[0]||{}).id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /conversations/{id}/messages",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            },
+            "description": "Send to a direct chat (one ciphertext per device); also sender keys and call keys with kind=key\n\nAlso: Send to a group or puja (one ciphertext for all, with the roster epoch): {\"client_id\": \"{{$guid}}\", \"kind\": \"message\", \"epoch\": \"{{epoch}}\", \"ciphertext\": \"aGVsbG8=\"}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{$guid}}\",\n  \"kind\": \"message\",\n  \"recipients\": [\n    {\n      \"device_id\": \"{{recipient_device_id}}\",\n      \"ciphertext\": \"aGVsbG8=\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"message_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /inbox",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox"
+              ]
+            },
+            "description": "Messages waiting for this device (oldest first, up to 100)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"message_id\", data[0] && data[0].message_id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /inbox/ack",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/inbox/ack",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "inbox",
+                "ack"
+              ]
+            },
+            "description": "Delete delivered messages from the server",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message_ids\": [\n    \"{{message_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /conversations/{id}/messages (group)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversation_id}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversation_id}}",
+                "messages"
+              ]
+            },
+            "description": "Send to a direct chat (one ciphertext per device); also sender keys and call keys with kind=key\n\nAlso: Send to a group or puja (one ciphertext for all, with the roster epoch): {\"client_id\": \"{{$guid}}\", \"kind\": \"message\", \"epoch\": \"{{epoch}}\", \"ciphertext\": \"aGVsbG8=\"}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client_id\": \"{{$guid}}\",\n  \"kind\": \"message\",\n  \"epoch\": {{epoch}},\n  \"ciphertext\": \"aGVsbG8=\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"message_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Groups",
+      "item": [
+        {
+          "name": "POST /groups",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups"
+              ]
+            },
+            "description": "New group from accepted contacts (up to 256)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Family\",\n  \"users\": [\n    \"{{contact_username}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"group_id\", data.id);",
+                  "  keep(\"conversation_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /groups",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups"
+              ]
+            },
+            "description": "My groups"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"group_id\", data[0] && data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /groups/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups/{{group_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups",
+                "{{group_id}}"
+              ]
+            },
+            "description": "Rename (admins)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"New name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /groups/{id}/members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups/{{group_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups",
+                "{{group_id}}",
+                "members"
+              ]
+            },
+            "description": "Add your contacts (admins)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"users\": [\n    \"{{contact_username}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /groups/{id}/members/{userId}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups/{{group_id}}/members/{{contact_user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups",
+                "{{group_id}}",
+                "members",
+                "{{contact_user_id}}"
+              ]
+            },
+            "description": "Remove a member, or leave"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /groups/{id}/members/{userId}/role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/groups/{{group_id}}/members/{{contact_user_id}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "groups",
+                "{{group_id}}",
+                "members",
+                "{{contact_user_id}}",
+                "role"
+              ]
+            },
+            "description": "Make admin (cohost) or member",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"cohost\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Pujas",
+      "item": [
+        {
+          "name": "POST /pujas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas"
+              ]
+            },
+            "description": "Create a puja",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Satyanarayan puja\",\n  \"description\": \"At home\",\n  \"starts_at\": \"2027-01-15T07:00:00+05:45\",\n  \"max_members\": 50,\n  \"attendees_can_publish\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"puja_id\", data.id);",
+                  "  keep(\"conversation_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /pujas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas"
+              ]
+            },
+            "description": "My pujas"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"puja_id\", data[0] && data[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /pujas/join",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/join",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "join"
+              ]
+            },
+            "description": "Join with an invite code",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{invite_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"puja_id\", data.id);",
+                  "  keep(\"conversation_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /pujas/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}"
+              ]
+            },
+            "description": "One puja"
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH /pujas/{id}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}"
+              ]
+            },
+            "description": "Change details or status (hosts)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"live\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /pujas/{id}/members",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}/members",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}",
+                "members"
+              ]
+            },
+            "description": "Add users by username (hosts)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"users\": [\n    \"{{contact_username}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /pujas/{id}/members/{userId}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}/members/{{contact_user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}",
+                "members",
+                "{{contact_user_id}}"
+              ]
+            },
+            "description": "Remove, or leave"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /pujas/{id}/members/{userId}/role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}/members/{{contact_user_id}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}",
+                "members",
+                "{{contact_user_id}}",
+                "role"
+              ]
+            },
+            "description": "cohost or member",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"cohost\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /pujas/{id}/invites",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}/invites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}",
+                "invites"
+              ]
+            },
+            "description": "Make an invite code",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"max_uses\": 100,\n  \"expires_in_hours\": 72\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"invite_id\", data.id);",
+                  "  keep(\"invite_code\", data.code);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /pujas/{id}/invites/{inviteId}",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/pujas/{{puja_id}}/invites/{{invite_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "pujas",
+                "{{puja_id}}",
+                "invites",
+                "{{invite_id}}"
+              ]
+            },
+            "description": "Revoke an invite"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Calls",
+      "item": [
+        {
+          "name": "POST /conversations/{id}/calls",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversation_id}}/calls",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversation_id}}",
+                "calls"
+              ]
+            },
+            "description": "Start a call, or get the running one (rings the others)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"video\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"call_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /conversations/{id}/calls/active",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/conversations/{{conversation_id}}/calls/active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "conversations",
+                "{{conversation_id}}",
+                "calls",
+                "active"
+              ]
+            },
+            "description": "The running call, or null"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"call_id\", data.call && data.call.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /calls/{id}/token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calls/{{call_id}}/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calls",
+                "{{call_id}}",
+                "token"
+              ]
+            },
+            "description": "Join: LiveKit address and token"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"livekit_url\", data.url);",
+                  "  keep(\"livekit_token\", data.token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /calls/{id}/decline",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calls/{{call_id}}/decline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calls",
+                "{{call_id}}",
+                "decline"
+              ]
+            },
+            "description": "Do not answer"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /calls/{id}/leave",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calls/{{call_id}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calls",
+                "{{call_id}}",
+                "leave"
+              ]
+            },
+            "description": "After hanging up"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /calls/{id}/end",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calls/{{call_id}}/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calls",
+                "{{call_id}}",
+                "end"
+              ]
+            },
+            "description": "End for everyone (host, co-host or starter)"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /livekit/webhook",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/livekit/webhook",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "livekit",
+                "webhook"
+              ]
+            },
+            "description": "Called by LiveKit only; signed with the LiveKit API secret",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "PUT /push/token",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/push/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "push",
+                "token"
+              ]
+            },
+            "description": "Register this device Firebase token",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{fcm_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE /push/token",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/push/token",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "push",
+                "token"
+              ]
+            },
+            "description": "Stop notifications"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "item": [
+        {
+          "name": "GET /admin/admins",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/admins",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "admins"
+              ]
+            },
+            "description": "Usernames of administrators"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT /admin/users/{username}/role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{contact_username}}/role",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{contact_username}}",
+                "role"
+              ]
+            },
+            "description": "Give or take the admin role (not on yourself)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Calendar and astronomy",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Liveness check",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /astronomy/positions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/astronomy/positions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "astronomy",
+                "positions"
+              ],
+              "query": [
+                {
+                  "key": "at",
+                  "value": "2027-01-15T07:00:00%2B05:45",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Sun and Moon degrees at an instant",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /panchanga/day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/panchanga/day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "panchanga",
+                "day"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "2027-01-15",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "27.7172",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "85.3240",
+                  "disabled": true
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kathmandu",
+                  "disabled": true
+                },
+                {
+                  "key": "method",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Panchanga of one AD civil date, sunrise to next sunrise",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /graha",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/graha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "graha"
+              ],
+              "query": [
+                {
+                  "key": "at",
+                  "value": "2027-01-15T07:00:00%2B05:45",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "27.7172",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "85.3240",
+                  "disabled": true
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kathmandu",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Sun, Moon, Rahu, Ketu and lagna at an instant and the five planets (modern astronomy, mean node)",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /kundali",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/kundali",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "kundali"
+              ]
+            },
+            "description": "Birth chart (modern grahas and lagna, Surya Siddhanta panchanga and dashas, whole-sign houses, navamsa; no interpretation)",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bs\": \"2056-12-25\",\n  \"time\": \"14:30\",\n  \"lat\": 27.7172,\n  \"lon\": 85.324,\n  \"tz\": \"Asia/Kathmandu\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /panchanga/at",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/panchanga/at",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "panchanga",
+                "at"
+              ],
+              "query": [
+                {
+                  "key": "at",
+                  "value": "2027-01-15T07:00:00%2B05:45",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "27.7172",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "85.3240",
+                  "disabled": true
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kathmandu",
+                  "disabled": true
+                },
+                {
+                  "key": "method",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Panchanga in force at an instant",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /calendar/convert",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/calendar/convert",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "calendar",
+                "convert"
+              ],
+              "query": [
+                {
+                  "key": "ad",
+                  "value": "2027-01-15",
+                  "disabled": true
+                },
+                {
+                  "key": "bs",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Convert between AD and BS; give exactly one of ad or bs",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /patro/day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patro/day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patro",
+                "day"
+              ],
+              "query": [
+                {
+                  "key": "ad",
+                  "value": "2027-01-15",
+                  "disabled": true
+                },
+                {
+                  "key": "bs",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "lat",
+                  "value": "27.7172",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "85.3240",
+                  "disabled": true
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kathmandu",
+                  "disabled": true
+                },
+                {
+                  "key": "method",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Full patro of one day; defaults to today",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /patro/month",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patro/month?year=2083&month=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patro",
+                "month"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2083",
+                  "disabled": false
+                },
+                {
+                  "key": "month",
+                  "value": "1",
+                  "disabled": false
+                },
+                {
+                  "key": "lat",
+                  "value": "27.7172",
+                  "disabled": true
+                },
+                {
+                  "key": "lon",
+                  "value": "85.3240",
+                  "disabled": true
+                },
+                {
+                  "key": "tz",
+                  "value": "Asia/Kathmandu",
+                  "disabled": true
+                },
+                {
+                  "key": "method",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Every day of a BS month",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /patro/year",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patro/year?year=2083",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patro",
+                "year"
+              ],
+              "query": [
+                {
+                  "key": "year",
+                  "value": "2083",
+                  "disabled": false
+                }
+              ]
+            },
+            "description": "Month layout and festivals of a BS year",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Places",
+      "item": [
+        {
+          "name": "GET /locations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/locations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "locations"
+              ],
+              "query": [
+                {
+                  "key": "parent",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "all",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Provinces, districts and local levels of Nepal (needs the database)",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /locations/{id}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/locations/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "locations",
+                "1"
+              ]
+            },
+            "description": "A place and those above it, province first",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Official panchanga",
+      "item": [
+        {
+          "name": "GET /official/days/{date}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/official/days/2083-01-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "official",
+                "days",
+                "2083-01-01"
+              ]
+            },
+            "description": "Verified values of the official panchanga for a BS date",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /official/uploads",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/official/uploads",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "official",
+                "uploads"
+              ]
+            },
+            "description": "Upload a panchanga PDF (raw body, at most 40 MB; administrator, Bearer token)",
+            "body": {
+              "mode": "file",
+              "file": {}
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code < 300) {",
+                  "  const data = pm.response.json().data;",
+                  "  const keep = (name, value) => value && pm.environment.set(name, value);",
+                  "  keep(\"upload_id\", data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /official/uploads/{id}/pages/{page}",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/official/uploads/{{upload_id}}/pages/{{page}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "official",
+                "uploads",
+                "{{upload_id}}",
+                "pages",
+                "{{page}}"
+              ],
+              "query": [
+                {
+                  "key": "start",
+                  "value": "",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Read a page, starting at the BS date in ?start= (administrator, Bearer token)"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /official/uploads/{id}/pages/{page}",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/official/uploads/{{upload_id}}/pages/{{page}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "official",
+                "uploads",
+                "{{upload_id}}",
+                "pages",
+                "{{page}}"
+              ]
+            },
+            "description": "Approve the rows of a page (administrator, Bearer token)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rows\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

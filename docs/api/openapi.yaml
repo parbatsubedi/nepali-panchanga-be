@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NepaliPanchanga API
-  version: 0.12.0
+  version: 0.13.0
   description: >
     Send "Accept-Language: ne" for Nepali: every `name` and `month_name` then takes the value of its `_ne`
     field (which stays), and `message` and upload-problem `reason` are in Nepali. Without the header, or
@@ -160,6 +160,7 @@ paths:
         "404": { description: nothing approved for this date }
   /official/uploads:
     post:
+      security: [{session: []}]
       summary: Upload a panchanga PDF (raw body, at most 40 MB; administrator, Bearer token)
       responses:
         "201": { description: "data has id and pages" }
@@ -168,11 +169,13 @@ paths:
         "503": { description: accounts are off (no database) }
   /official/uploads/{id}/pages/{page}:
     get:
+      security: [{session: []}]
       summary: Read a page, starting at the BS date in ?start= (administrator, Bearer token)
       responses:
         "200": { description: "data has rows (date, values, problems, cells) and next" }
     post:
       summary: Approve the rows of a page (administrator, Bearer token)
+      security: [{session: []}]
       responses:
         "201": { description: saved }
         "422": { description: a value is empty or fails a check without as_printed }
@@ -221,7 +224,2598 @@ paths:
       responses:
         "200": { description: "data: status, source, days, shaka_samvat, months, festivals (with date and ad), calendar_rule_version" }
         # each entry of data.festivals also has vara and tithi (Kathmandu, at sunrise)
+  # Accounts, chat, groups, pujas and calls are on only when DATABASE_URL is set.
+  /auth/username:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Suggest a free username (ask before registering: the device is signed over it)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+            example:
+              first_name: '{{first_name}}'
+              last_name: '{{last_name}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      username:
+                        type: string
+        '400':
+          description: Bad input (INVALID)
+        '429':
+          description: RATE_LIMITED
+  /auth/email/start:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Step 1: send a code to the email'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                email:
+                  type: string
+            example:
+              phone: '{{phone}}'
+              email: '{{email}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      registration_id:
+                        type: string
+        '400':
+          description: Bad input (INVALID)
+        '429':
+          description: RATE_LIMITED
+  /auth/email/verify:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Step 2: check the code (5 tries, 10 minutes)'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registration_id:
+                  type: string
+                email_code:
+                  type: string
+            example:
+              registration_id: '{{registration_id}}'
+              email_code: '{{email_code}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties: {}
+        '400':
+          description: Bad input (INVALID)
+        '429':
+          description: RATE_LIMITED
+  /auth/email/register:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Step 3: create the account. Returns no token; sign in next'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                registration_id:
+                  type: string
+                email_code:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                username:
+                  type: string
+                password:
+                  type: string
+                identity_key:
+                  type: string
+                device:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: postman
+                    signing_key:
+                      type: string
+                    dh_key:
+                      type: string
+                    identity_signature:
+                      type: string
+            example:
+              registration_id: '{{registration_id}}'
+              email_code: '{{email_code}}'
+              first_name: '{{first_name}}'
+              last_name: '{{last_name}}'
+              username: '{{username}}'
+              password: '{{password}}'
+              identity_key: '{{identity_key}}'
+              device: &id001
+                name: postman
+                signing_key: '{{signing_key}}'
+                dh_key: '{{dh_key}}'
+                identity_signature: '{{identity_signature}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: str (absent after email registration)
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          username:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          full_name:
+                            type: string
+                          initials:
+                            type: string
+                            description: RS
+                          phone:
+                            type: string
+                            description: +97798...
+                          email:
+                            type: string
+                          identity_key:
+                            type: string
+                            description: base64
+                          identity_version:
+                            type: integer
+                          role:
+                            type: string
+                            description: user | admin
+                      device:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          user_id:
+                            type: string
+                          name:
+                            type: string
+                          signing_key:
+                            type: string
+                            description: base64
+                          dh_key:
+                            type: string
+                            description: base64
+                          identity_signature:
+                            type: string
+                            description: base64
+                          status:
+                            type: string
+                            description: active | pending
+                          created_at:
+                            type: string
+                            description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '409':
+          description: Conflict, see error.code
+        '429':
+          description: RATE_LIMITED
+  /auth/google/register:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: Create an account with a Google ID token (signs in)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id_token:
+                  type: string
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                username:
+                  type: string
+                identity_key:
+                  type: string
+                device:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: postman
+                    signing_key:
+                      type: string
+                    dh_key:
+                      type: string
+                    identity_signature:
+                      type: string
+            example:
+              id_token: '{{google_id_token}}'
+              first_name: '{{first_name}}'
+              last_name: '{{last_name}}'
+              username: '{{username}}'
+              identity_key: '{{identity_key}}'
+              device: *id001
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: str (absent after email registration)
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          username:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          full_name:
+                            type: string
+                          initials:
+                            type: string
+                            description: RS
+                          phone:
+                            type: string
+                            description: +97798...
+                          email:
+                            type: string
+                          identity_key:
+                            type: string
+                            description: base64
+                          identity_version:
+                            type: integer
+                          role:
+                            type: string
+                            description: user | admin
+                      device:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          user_id:
+                            type: string
+                          name:
+                            type: string
+                          signing_key:
+                            type: string
+                            description: base64
+                          dh_key:
+                            type: string
+                            description: base64
+                          identity_signature:
+                            type: string
+                            description: base64
+                          status:
+                            type: string
+                            description: active | pending
+                          created_at:
+                            type: string
+                            description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '409':
+          description: Conflict, see error.code
+        '429':
+          description: RATE_LIMITED
+  /auth/challenge:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: Nonce for a known device to sign (single use, 5 minutes)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                device_id:
+                  type: string
+            example:
+              device_id: '{{device_id}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      nonce:
+                        type: string
+                        description: base64
+        '429':
+          description: RATE_LIMITED
+  /auth/login:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Sign in from a known device: password (or id_token) plus a signature over the nonce'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                identifier:
+                  type: string
+                password:
+                  type: string
+                device_id:
+                  type: string
+                signature:
+                  type: string
+            example:
+              identifier: '{{username}}'
+              password: '{{password}}'
+              device_id: '{{device_id}}'
+              signature: '{{login_signature}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: str (absent after email registration)
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          username:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          full_name:
+                            type: string
+                          initials:
+                            type: string
+                            description: RS
+                          phone:
+                            type: string
+                            description: +97798...
+                          email:
+                            type: string
+                          identity_key:
+                            type: string
+                            description: base64
+                          identity_version:
+                            type: integer
+                          role:
+                            type: string
+                            description: user | admin
+                      device:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          user_id:
+                            type: string
+                          name:
+                            type: string
+                          signing_key:
+                            type: string
+                            description: base64
+                          dh_key:
+                            type: string
+                            description: base64
+                          identity_signature:
+                            type: string
+                            description: base64
+                          status:
+                            type: string
+                            description: active | pending
+                          created_at:
+                            type: string
+                            description: RFC3339
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '429':
+          description: RATE_LIMITED
+      description: 'Also: Sign in from a new device: it stays pending until approved: {"identifier": "{{username}}",
+        "password": "{{password}}", "device": {"name": "postman", "signing_key": "{{signing_key}}", "dh_key": "{{dh_key}}"}}'
+  /auth/reset-identity:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: 'Lost device: new identity key, ALL other devices removed, this one active'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                identifier:
+                  type: string
+                password:
+                  type: string
+                identity_key:
+                  type: string
+                device:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: postman
+                    signing_key:
+                      type: string
+                    dh_key:
+                      type: string
+                    identity_signature:
+                      type: string
+            example:
+              identifier: '{{username}}'
+              password: '{{password}}'
+              identity_key: '{{identity_key}}'
+              device: *id001
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                        description: str (absent after email registration)
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          username:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          full_name:
+                            type: string
+                          initials:
+                            type: string
+                            description: RS
+                          phone:
+                            type: string
+                            description: +97798...
+                          email:
+                            type: string
+                          identity_key:
+                            type: string
+                            description: base64
+                          identity_version:
+                            type: integer
+                          role:
+                            type: string
+                            description: user | admin
+                      device:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          user_id:
+                            type: string
+                          name:
+                            type: string
+                          signing_key:
+                            type: string
+                            description: base64
+                          dh_key:
+                            type: string
+                            description: base64
+                          identity_signature:
+                            type: string
+                            description: base64
+                          status:
+                            type: string
+                            description: active | pending
+                          created_at:
+                            type: string
+                            description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '429':
+          description: RATE_LIMITED
+  /auth/logout:
+    post:
+      tags:
+      - Sign up and sign in
+      summary: End this session
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /me:
+    get:
+      tags:
+      - Account and devices
+      summary: Who am I, my devices and permissions
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          username:
+                            type: string
+                          first_name:
+                            type: string
+                          last_name:
+                            type: string
+                          full_name:
+                            type: string
+                          initials:
+                            type: string
+                            description: RS
+                          phone:
+                            type: string
+                            description: +97798...
+                          email:
+                            type: string
+                          identity_key:
+                            type: string
+                            description: base64
+                          identity_version:
+                            type: integer
+                          role:
+                            type: string
+                            description: user | admin
+                      devices:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                            user_id:
+                              type: string
+                            name:
+                              type: string
+                            signing_key:
+                              type: string
+                              description: base64
+                            dh_key:
+                              type: string
+                              description: base64
+                            identity_signature:
+                              type: string
+                              description: base64
+                            status:
+                              type: string
+                              description: active | pending
+                            created_at:
+                              type: string
+                              description: RFC3339
+                      permissions:
+                        type: array
+                        items:
+                          type: string
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+    put:
+      tags:
+      - Account and devices
+      summary: Change first and last name
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name:
+                  type: string
+                  description: Ram
+                last_name:
+                  type: string
+                  description: Sharma
+            example:
+              first_name: Ram
+              last_name: Sharma
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+  /devices/{id}/approve:
+    post:
+      tags:
+      - Account and devices
+      summary: Approve a pending device (signature by the identity key)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                identity_signature:
+                  type: string
+            example:
+              identity_signature: '{{approval_signature}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /devices/{id}:
+    delete:
+      tags:
+      - Account and devices
+      summary: Remove a device; new keys everywhere
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /admin/admins:
+    get:
+      tags:
+      - Administration
+      summary: Usernames of administrators
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: string
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+  /admin/users/{username}/role:
+    put:
+      tags:
+      - Administration
+      summary: Give or take the admin role (not on yourself)
+      security:
+      - session: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  description: admin
+            example:
+              role: admin
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /keys:
+    put:
+      tags:
+      - Encryption keys
+      summary: Upload this device public prekeys; ids only increase
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                signed_ec:
+                  type: object
+                  properties:
+                    key_id:
+                      type: integer
+                    public_key:
+                      type: string
+                    signature:
+                      type: string
+                last_resort_kem:
+                  type: object
+                  properties:
+                    key_id:
+                      type: integer
+                    public_key:
+                      type: string
+                    signature:
+                      type: string
+                one_time_ec:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key_id:
+                        type: integer
+                      public_key:
+                        type: string
+                one_time_kem:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      key_id:
+                        type: integer
+                      public_key:
+                        type: string
+                      signature:
+                        type: string
+            example:
+              signed_ec:
+                key_id: 1
+                public_key: '{{ec_public_key}}'
+                signature: '{{ec_signature}}'
+              last_resort_kem:
+                key_id: 1
+                public_key: '{{kem_public_key}}'
+                signature: '{{kem_signature}}'
+              one_time_ec:
+              - key_id: 2
+                public_key: '{{one_time_ec_key}}'
+              one_time_kem:
+              - key_id: 2
+                public_key: '{{kem_public_key}}'
+                signature: '{{one_time_kem_sig}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '409':
+          description: Conflict, see error.code
+  /keys/count:
+    get:
+      tags:
+      - Encryption keys
+      summary: One-time prekeys left; refill below 20
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      one_time_ec:
+                        type: integer
+                      one_time_kem:
+                        type: integer
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+  /users/{id}/prekey-bundles:
+    post:
+      tags:
+      - Encryption keys
+      summary: One bundle per active device of a user you share a conversation with
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user_id:
+                        type: string
+                      suite:
+                        type: string
+                        description: pqxdh-x25519-mlkem768-v1
+                      identity_key:
+                        type: string
+                        description: base64
+                      identity_version:
+                        type: integer
+                      devices:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            device_id:
+                              type: string
+                            signing_key:
+                              type: string
+                              description: base64
+                            dh_key:
+                              type: string
+                              description: base64
+                            identity_signature:
+                              type: string
+                              description: base64
+                            signed_ec:
+                              type: object
+                              properties:
+                                key_id:
+                                  type: integer
+                                public_key:
+                                  type: string
+                                  description: base64
+                                signature:
+                                  type: string
+                                  description: base64
+                            kem:
+                              type: object
+                              properties:
+                                key_id:
+                                  type: integer
+                                public_key:
+                                  type: string
+                                  description: base64
+                                signature:
+                                  type: string
+                                  description: base64
+                            kem_is_last_resort:
+                              type: boolean
+                            one_time_ec:
+                              type: object
+                              properties:
+                                key_id:
+                                  type: integer
+                                public_key:
+                                  type: string
+                                  description: base64
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '429':
+          description: RATE_LIMITED
+  /users:
+    get:
+      tags:
+      - Contacts
+      summary: 'Search people: 3 to 60 letters of a username or name (30 a minute)'
+      security:
+      - session: []
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        user_id:
+                          type: string
+                        username:
+                          type: string
+                        full_name:
+                          type: string
+                        initials:
+                          type: string
+                        status:
+                          type: string
+                          description: accepted | incoming | outgoing
+        '400':
+          description: Bad input (INVALID)
+        '429':
+          description: RATE_LIMITED
+  /contacts:
+    get:
+      tags:
+      - Contacts
+      summary: My contacts and requests
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        user_id:
+                          type: string
+                        username:
+                          type: string
+                        full_name:
+                          type: string
+                        initials:
+                          type: string
+                        status:
+                          type: string
+                          description: accepted | incoming | outgoing
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+    post:
+      tags:
+      - Contacts
+      summary: Send a request (accepts it if they had asked you)
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+            example:
+              username: '{{contact_username}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user_id:
+                        type: string
+                      username:
+                        type: string
+                      full_name:
+                        type: string
+                      initials:
+                        type: string
+                      status:
+                        type: string
+                        description: accepted | incoming | outgoing
+        '400':
+          description: Bad input (INVALID)
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '409':
+          description: Conflict, see error.code
+        '429':
+          description: RATE_LIMITED
+  /contacts/{userId}/accept:
+    post:
+      tags:
+      - Contacts
+      summary: Accept a request
+      security:
+      - session: []
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /contacts/{userId}:
+    delete:
+      tags:
+      - Contacts
+      summary: Remove, refuse or withdraw
+      security:
+      - session: []
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /users/{id}/block:
+    put:
+      tags:
+      - Contacts
+      summary: Block a user (also removes the contact)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+    delete:
+      tags:
+      - Contacts
+      summary: Unblock
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /conversations:
+    get:
+      tags:
+      - Chat
+      summary: All my conversations (direct, group and puja)
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                          description: direct | group | puja
+                        epoch:
+                          type: integer
+                        roster_version:
+                          type: integer
+                        role:
+                          type: string
+                          description: host | cohost | member
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /conversations/direct:
+    post:
+      tags:
+      - Chat
+      summary: Open (or find) a one to one conversation
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: string
+            example:
+              user: '{{contact_username}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                        description: direct | group | puja
+                      epoch:
+                        type: integer
+                      roster_version:
+                        type: integer
+                      role:
+                        type: string
+                        description: host | cohost | member
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '429':
+          description: RATE_LIMITED
+  /conversations/{id}:
+    get:
+      tags:
+      - Chat
+      summary: 'Roster: members with identity and device keys'
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                        description: direct | group | puja
+                      epoch:
+                        type: integer
+                      roster_version:
+                        type: integer
+                      role:
+                        type: string
+                        description: host | cohost | member
+                      members:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            user_id:
+                              type: string
+                            username:
+                              type: string
+                            full_name:
+                              type: string
+                            initials:
+                              type: string
+                            role:
+                              type: string
+                            identity_key:
+                              type: string
+                              description: base64
+                            identity_version:
+                              type: integer
+                            devices:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: string
+                                  user_id:
+                                    type: string
+                                  name:
+                                    type: string
+                                  signing_key:
+                                    type: string
+                                    description: base64
+                                  dh_key:
+                                    type: string
+                                    description: base64
+                                  identity_signature:
+                                    type: string
+                                    description: base64
+                                  status:
+                                    type: string
+                                    description: active | pending
+                                  created_at:
+                                    type: string
+                                    description: RFC3339
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /conversations/{id}/messages:
+    post:
+      tags:
+      - Chat
+      summary: Send to a direct chat (one ciphertext per device); also sender keys and call keys with kind=key
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                client_id:
+                  type: string
+                kind:
+                  type: string
+                  description: message
+                recipients:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      device_id:
+                        type: string
+                      ciphertext:
+                        type: string
+                        description: aGVsbG8=
+            example:
+              client_id: '{{$guid}}'
+              kind: message
+              recipients:
+              - device_id: '{{recipient_device_id}}'
+                ciphertext: aGVsbG8=
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      client_id:
+                        type: string
+                      created_at:
+                        type: string
+                        description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '409':
+          description: Conflict, see error.code
+        '429':
+          description: RATE_LIMITED
+      description: 'Also: Send to a group or puja (one ciphertext for all, with the roster epoch): {"client_id": "{{$guid}}",
+        "kind": "message", "epoch": "{{epoch}}", "ciphertext": "aGVsbG8="}'
+  /inbox:
+    get:
+      tags:
+      - Chat
+      summary: Messages waiting for this device (oldest first, up to 100)
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        message_id:
+                          type: string
+                        conversation_id:
+                          type: string
+                        sender_user_id:
+                          type: string
+                        sender_device_id:
+                          type: string
+                        kind:
+                          type: string
+                          description: message | key
+                        epoch:
+                          type: integer
+                        ciphertext:
+                          type: string
+                          description: base64
+                        created_at:
+                          type: string
+                          description: RFC3339
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /inbox/ack:
+    post:
+      tags:
+      - Chat
+      summary: Delete delivered messages from the server
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message_ids:
+                  type: array
+                  items:
+                    type: string
+            example:
+              message_ids:
+              - '{{message_id}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /groups:
+    post:
+      tags:
+      - Groups
+      summary: New group from accepted contacts (up to 256)
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Family
+                users:
+                  type: array
+                  items:
+                    type: string
+            example:
+              name: Family
+              users:
+              - '{{contact_username}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: str (also the conversation id)
+                      name:
+                        type: string
+                      initials:
+                        type: string
+                      role:
+                        type: string
+                        description: host | cohost | member
+                      created_at:
+                        type: string
+                        description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+    get:
+      tags:
+      - Groups
+      summary: My groups
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: str (also the conversation id)
+                        name:
+                          type: string
+                        initials:
+                          type: string
+                        role:
+                          type: string
+                          description: host | cohost | member
+                        created_at:
+                          type: string
+                          description: RFC3339
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /groups/{id}:
+    patch:
+      tags:
+      - Groups
+      summary: Rename (admins)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: New name
+            example:
+              name: New name
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /groups/{id}/members:
+    post:
+      tags:
+      - Groups
+      summary: Add your contacts (admins)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                users:
+                  type: array
+                  items:
+                    type: string
+            example:
+              users:
+              - '{{contact_username}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '409':
+          description: Conflict, see error.code
+  /groups/{id}/members/{userId}:
+    delete:
+      tags:
+      - Groups
+      summary: Remove a member, or leave
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /groups/{id}/members/{userId}/role:
+    put:
+      tags:
+      - Groups
+      summary: Make admin (cohost) or member
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  description: cohost
+            example:
+              role: cohost
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /pujas:
+    post:
+      tags:
+      - Pujas
+      summary: Create a puja
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: Satyanarayan puja
+                description:
+                  type: string
+                  description: At home
+                starts_at:
+                  type: string
+                  description: '2027-01-15T07:00:00+05:45'
+                max_members:
+                  type: integer
+                attendees_can_publish:
+                  type: boolean
+            example:
+              title: Satyanarayan puja
+              description: At home
+              starts_at: '2027-01-15T07:00:00+05:45'
+              max_members: 50
+              attendees_can_publish: false
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: str (also the conversation id)
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      starts_at:
+                        type: string
+                        description: RFC3339
+                      status:
+                        type: string
+                        description: scheduled | live | ended
+                      max_members:
+                        type: integer
+                      attendees_can_publish:
+                        type: boolean
+                      role:
+                        type: string
+                        description: host | cohost | member
+        '400':
+          description: Bad input (INVALID)
+    get:
+      tags:
+      - Pujas
+      summary: My pujas
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: str (also the conversation id)
+                        title:
+                          type: string
+                        description:
+                          type: string
+                        starts_at:
+                          type: string
+                          description: RFC3339
+                        status:
+                          type: string
+                          description: scheduled | live | ended
+                        max_members:
+                          type: integer
+                        attendees_can_publish:
+                          type: boolean
+                        role:
+                          type: string
+                          description: host | cohost | member
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+  /pujas/join:
+    post:
+      tags:
+      - Pujas
+      summary: Join with an invite code
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code:
+                  type: string
+            example:
+              code: '{{invite_code}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: str (also the conversation id)
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      starts_at:
+                        type: string
+                        description: RFC3339
+                      status:
+                        type: string
+                        description: scheduled | live | ended
+                      max_members:
+                        type: integer
+                      attendees_can_publish:
+                        type: boolean
+                      role:
+                        type: string
+                        description: host | cohost | member
+        '400':
+          description: Bad input (INVALID)
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '409':
+          description: Conflict, see error.code
+        '429':
+          description: RATE_LIMITED
+  /pujas/{id}:
+    get:
+      tags:
+      - Pujas
+      summary: One puja
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: str (also the conversation id)
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      starts_at:
+                        type: string
+                        description: RFC3339
+                      status:
+                        type: string
+                        description: scheduled | live | ended
+                      max_members:
+                        type: integer
+                      attendees_can_publish:
+                        type: boolean
+                      role:
+                        type: string
+                        description: host | cohost | member
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+    patch:
+      tags:
+      - Pujas
+      summary: Change details or status (hosts)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: live
+            example:
+              status: live
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        description: str (also the conversation id)
+                      title:
+                        type: string
+                      description:
+                        type: string
+                      starts_at:
+                        type: string
+                        description: RFC3339
+                      status:
+                        type: string
+                        description: scheduled | live | ended
+                      max_members:
+                        type: integer
+                      attendees_can_publish:
+                        type: boolean
+                      role:
+                        type: string
+                        description: host | cohost | member
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /pujas/{id}/members:
+    post:
+      tags:
+      - Pujas
+      summary: Add users by username (hosts)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                users:
+                  type: array
+                  items:
+                    type: string
+            example:
+              users:
+              - '{{contact_username}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+        '409':
+          description: Conflict, see error.code
+  /pujas/{id}/members/{userId}:
+    delete:
+      tags:
+      - Pujas
+      summary: Remove, or leave
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /pujas/{id}/members/{userId}/role:
+    put:
+      tags:
+      - Pujas
+      summary: cohost or member
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  description: cohost
+            example:
+              role: cohost
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /pujas/{id}/invites:
+    post:
+      tags:
+      - Pujas
+      summary: Make an invite code
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                max_uses:
+                  type: integer
+                expires_in_hours:
+                  type: integer
+            example:
+              max_uses: 100
+              expires_in_hours: 72
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      max_uses:
+                        type: integer
+                      expires_at:
+                        type: string
+                        description: RFC3339
+        '400':
+          description: Bad input (INVALID)
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /pujas/{id}/invites/{inviteId}:
+    delete:
+      tags:
+      - Pujas
+      summary: Revoke an invite
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: inviteId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /conversations/{id}/calls:
+    post:
+      tags:
+      - Calls
+      summary: Start a call, or get the running one (rings the others)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                video:
+                  type: boolean
+            example:
+              video: true
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      conversation_id:
+                        type: string
+                      video:
+                        type: boolean
+                      status:
+                        type: string
+                      started_by:
+                        type: string
+                        description: user id
+                      started_at:
+                        type: string
+                        description: RFC3339
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /conversations/{id}/calls/active:
+    get:
+      tags:
+      - Calls
+      summary: The running call, or null
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      call:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          conversation_id:
+                            type: string
+                          video:
+                            type: boolean
+                          status:
+                            type: string
+                          started_by:
+                            type: string
+                            description: user id
+                          started_at:
+                            type: string
+                            description: RFC3339
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /calls/{id}/token:
+    post:
+      tags:
+      - Calls
+      summary: 'Join: LiveKit address and token'
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      call:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                          conversation_id:
+                            type: string
+                          video:
+                            type: boolean
+                          status:
+                            type: string
+                          started_by:
+                            type: string
+                            description: user id
+                          started_at:
+                            type: string
+                            description: RFC3339
+                      url:
+                        type: string
+                        description: wss://...
+                      token:
+                        type: string
+                        description: LiveKit token
+                      can_publish:
+                        type: boolean
+                      epoch:
+                        type: integer
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /calls/{id}/decline:
+    post:
+      tags:
+      - Calls
+      summary: Do not answer
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /calls/{id}/leave:
+    post:
+      tags:
+      - Calls
+      summary: After hanging up
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /calls/{id}/end:
+    post:
+      tags:
+      - Calls
+      summary: End for everyone (host, co-host or starter)
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /livekit/webhook:
+    post:
+      tags:
+      - Calls
+      summary: Called by LiveKit only; signed with the LiveKit API secret
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '404':
+          description: NOT_FOUND (also when you are not a member)
+  /push/token:
+    put:
+      tags:
+      - Notifications
+      summary: Register this device Firebase token
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+            example:
+              token: '{{fcm_token}}'
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '400':
+          description: Bad input (INVALID)
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+    delete:
+      tags:
+      - Notifications
+      summary: Stop notifications
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+  /ws:
+    get:
+      tags:
+      - WebSocket
+      summary: WebSocket upgrade (see the description of this operation)
+      description: 'Open ws(s)://HOST/api/ws. First frame within 5 seconds: {"type":"auth","data":{"token":"<session
+        token>"}}.
+
+        Client frames: {"type":"message.send","ref":"1","data":{as POST messages, plus conversation_id}},
+
+        {"type":"typing","data":{"conversation_id":"..","active":true}}, {"type":"inbox.ack","data":{"message_ids":[".."]}}.
+
+        Replies: "result" or "error" with the same ref. Server events: ready, message.new, typing, contacts.changed,
+
+        roster.changed, puja.changed, device.changed, prekeys.low, call.ringing, call.declined, call.ended.'
+      responses:
+        '101':
+          description: Success; the envelope is {success, message, data}
 components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+      description: >
+        The token from sign-in. An opaque random session id, not a JWT: there is no signing secret for it,
+        the server stores only its hash. See the "Keys and secrets" section of README.md in this folder.
   parameters:
     method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set, degrees and tithi start and end times are always drik" }
     ad: { name: ad, in: query, schema: { type: string, format: date } }
