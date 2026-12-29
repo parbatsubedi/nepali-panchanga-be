@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nepali-panchanga-be/internal/platform/locale"
 	"nepali-panchanga-be/internal/platform/middleware"
 	"nepali-panchanga-be/internal/platform/response"
 )
@@ -25,7 +26,7 @@ func NewRouter(log *slog.Logger, modules ...Module) *gin.Engine {
 	r.HandleMethodNotAllowed = true
 	// No proxy is trusted until Nginx is configured.
 	_ = r.SetTrustedProxies(nil)
-	r.Use(middleware.RequestID(), middleware.AccessLog(log), middleware.Recover(log))
+	r.Use(middleware.RequestID(), middleware.AccessLog(log), middleware.Recover(log), locale.Middleware())
 	r.NoRoute(func(c *gin.Context) {
 		response.Fail(c, http.StatusNotFound, "NOT_FOUND", "Route not found")
 	})

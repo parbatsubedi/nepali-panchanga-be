@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"mime"
 	"net"
 	"net/http"
 	"net/smtp"
@@ -49,8 +50,8 @@ func (messenger *sender) Email(_ context.Context, to, subject, body string) erro
 		auth = smtp.PlainAuth("", messenger.settings.SMTPUser, messenger.settings.SMTPPassword, host)
 	}
 	// to was validated by mailcheck, so it cannot inject headers.
-	message := "From: " + messenger.settings.SMTPFrom + "\r\nTo: " + to + "\r\nSubject: " + subject +
-		"\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n" + body + "\r\n"
+	message := "From: " + messenger.settings.SMTPFrom + "\r\nTo: " + to + "\r\nSubject: " + mime.QEncoding.Encode("utf-8", subject) +
+		"\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" + body + "\r\n"
 	return smtp.SendMail(messenger.settings.SMTPAddr, auth, messenger.settings.SMTPFrom, []string{to}, []byte(message))
 }
 

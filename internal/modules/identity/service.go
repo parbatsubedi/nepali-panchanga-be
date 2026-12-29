@@ -16,6 +16,7 @@ import (
 	"nepali-panchanga-be/internal/platform/apperr"
 	"nepali-panchanga-be/internal/platform/events"
 	"nepali-panchanga-be/internal/platform/google"
+	"nepali-panchanga-be/internal/platform/locale"
 	"nepali-panchanga-be/internal/platform/mailcheck"
 	"nepali-panchanga-be/internal/platform/notify"
 )
@@ -116,10 +117,11 @@ func (identityService *Service) StartPhone(ctx context.Context, phone, email str
 	if err != nil {
 		return "", err
 	}
-	if err := identityService.Send.SMS(ctx, phone, "Your puja verification code is "+phoneCode); err != nil {
+	if err := identityService.Send.SMS(ctx, phone, locale.Text(ctx, "Your puja verification code is ", "तपाईंको पूजा प्रमाणीकरण कोड: ")+phoneCode); err != nil {
 		return "", err
 	}
-	err = identityService.Send.Email(ctx, email, "Verify your email", "Your puja email verification code is "+emailCode)
+	err = identityService.Send.Email(ctx, email, locale.Text(ctx, "Verify your email", "आफ्नो इमेल प्रमाणित गर्नुहोस्"),
+		locale.Text(ctx, "Your puja email verification code is ", "तपाईंको पूजा इमेल प्रमाणीकरण कोड: ")+emailCode)
 	return id, err
 }
 

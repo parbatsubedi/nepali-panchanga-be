@@ -56,6 +56,8 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Database, migrations | `internal/platform/database`, `migrations/` | C |
 | API and encryption protocol | `docs/api/calling.md`, `docs/security/e2ee.md` | C |
 
+- Language (`Accept-Language: ne|en`): `internal/platform/locale` — add every new API message to `messages.go` (a test enforces it). Nginx: `deploy/nginx/`.
+
 ## Commands
 - Run: `make run`
 - Build: `make build`
