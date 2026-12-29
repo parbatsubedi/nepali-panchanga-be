@@ -41,6 +41,8 @@ type connection struct {
 type Hub struct {
 	Accounts *identity.Service
 	Chat     *chat.Service
+	// AllowedOrigins are web hosts, besides the API's own, that may connect.
+	AllowedOrigins []string
 
 	mutex   sync.Mutex
 	devices map[string]*connection
@@ -112,7 +114,7 @@ func (hub *Hub) Register(router gin.IRouter) { router.GET("/ws", hub.serve) }
 // serve expects {"type":"auth","data":{"token":...}} first, so that no token is
 // ever in a URL or a log. Accept refuses a browser from another origin.
 func (hub *Hub) serve(ginContext *gin.Context) {
-	socket, err := websocket.Accept(ginContext.Writer, ginContext.Request, nil)
+	socket, err := websocket.Accept(ginContext.Writer, ginContext.Request, &websocket.AcceptOptions{OriginPatterns: hub.AllowedOrigins})
 	if err != nil {
 		return
 	}

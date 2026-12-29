@@ -18,6 +18,7 @@ services:
       SMS_TOKEN: ${SMS_TOKEN:-}
       SMS_FROM: ${SMS_FROM:-}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:-localhost:3000,127.0.0.1:3000}
     depends_on:
       postgres:
         condition: service_healthy

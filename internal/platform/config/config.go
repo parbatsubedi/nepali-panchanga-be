@@ -23,8 +23,10 @@ type Config struct {
 	// DatabaseURL, when set, turns on accounts, messaging, pujas and calls.
 	DatabaseURL    string
 	TrustedProxies []string
-	GoogleClients  []string
-	Notify         notify.Config
+	// WebOrigins are the hosts of web pages that may open the WebSocket.
+	WebOrigins    []string
+	GoogleClients []string
+	Notify        notify.Config
 	// LiveKit is optional: without it the call endpoints answer 503.
 	LiveKitURL, LiveKitAPIURL, LiveKitKey, LiveKitSecret string
 }
@@ -53,6 +55,7 @@ func Load() (Config, error) {
 func (c *Config) loadCalls() error {
 	c.DatabaseURL = os.Getenv("DATABASE_URL")
 	c.TrustedProxies = list("TRUSTED_PROXIES")
+	c.WebOrigins = list("WS_ALLOWED_ORIGINS")
 	c.GoogleClients = list("GOOGLE_CLIENT_IDS")
 	c.Notify = notify.Config{
 		SMTPAddr: os.Getenv("SMTP_ADDR"), SMTPUser: os.Getenv("SMTP_USER"),

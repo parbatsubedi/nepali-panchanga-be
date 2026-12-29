@@ -49,6 +49,15 @@ One-time EC prekeys carry no signature; every KEM prekey does.
 - Make a random frame key per call, send it as a `key` message (with call id and epoch), and replace it
   when the epoch changes. Transport encryption (DTLS) is not post-quantum; the frame key is what is.
 
+## The web client
+`nepali-panchanga-fe/src/lib/secure` implements this with `@noble/curves`, `@noble/post-quantum` and WebCrypto AES-GCM.
+The composition is its own code and has not been reviewed. Differences and limits:
+- One-to-one: a PQXDH-style session per sending device and recipient device, then a symmetric ratchet. There is no
+  Diffie-Hellman ratchet; a session is replaced after 7 days.
+- Groups: a sender chain per epoch, handed out over the pairwise sessions; each message is signed by the sending device.
+- Private keys and history are in IndexedDB, readable by any script on the site and kept after logging out.
+- Whoever serves the web page can change its code, so a browser gives a weaker guarantee than an installed app.
+
 ## Limits of the guarantee
 - The server sees who talks to whom, when, message sizes, IP addresses, and puja titles and times.
 - Signatures are Ed25519 (classical). Secrecy is post-quantum; authentication is not yet.

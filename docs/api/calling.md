@@ -75,7 +75,8 @@ Server: `ready`, `message.new`, `roster.changed`, `contacts.changed`, `puja.chan
 ## Configuration
 `DATABASE_URL`; `LIVEKIT_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`; `GOOGLE_CLIENT_IDS`;
 `SMTP_ADDR`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`; `SMS_URL`, `SMS_TOKEN`, `SMS_FROM` (form POST
-`token, from, to, text`); `TRUSTED_PROXIES`; `APP_ENV`.
+`token, from, to, text`); `TRUSTED_PROXIES`; `APP_ENV`;
+`WS_ALLOWED_ORIGINS` (web hosts allowed to open the WebSocket, such as `localhost:3000`).
 
 Development: without SMTP or SMS settings the codes are printed in the API log. A temporary inbox
 (yopmail) receives mail only when SMTP is set.

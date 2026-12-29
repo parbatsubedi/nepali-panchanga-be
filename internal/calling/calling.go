@@ -32,6 +32,7 @@ type App struct {
 
 func New(database *gorm.DB, appConfig config.Config) *App {
 	hub := realtime.NewHub()
+	hub.AllowedOrigins = appConfig.WebOrigins
 	accounts := identity.NewService(database, mailcheck.New(appConfig.Production()), notify.New(appConfig.Notify), hub)
 	if len(appConfig.GoogleClients) > 0 {
 		accounts.Google = google.NewVerifier(appConfig.GoogleClients)
