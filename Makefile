@@ -11,6 +11,9 @@ lint:
 	go vet ./...
 	test -z "$$(gofmt -l .)"
 
+tunnel:
+	docker compose --profile tunnel up -d --build --wait
+
 up:
 	docker compose up -d --build --wait
 
