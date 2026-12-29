@@ -26,12 +26,12 @@ var (
 // SignedBytes is the exact message a client signs: a domain label and each field
 // preceded by its length, so no two inputs encode alike. See docs/security/e2ee.md.
 func SignedBytes(label string, fields ...[]byte) []byte {
-	out := []byte("puja-e2ee-v1\x00" + label + "\x00")
-	for _, f := range fields {
-		out = binary.BigEndian.AppendUint32(out, uint32(len(f)))
-		out = append(out, f...)
+	signed := []byte("puja-e2ee-v1\x00" + label + "\x00")
+	for _, field := range fields {
+		signed = binary.BigEndian.AppendUint32(signed, uint32(len(field)))
+		signed = append(signed, field...)
 	}
-	return out
+	return signed
 }
 
 // Verify reports whether signature is valid Ed25519 over message.
@@ -63,15 +63,15 @@ type NewDevice struct {
 	IdentitySignature []byte `json:"identity_signature"`
 }
 
-func (d NewDevice) check() error {
-	if len(d.SigningKey) != ed25519.PublicKeySize || !ValidX25519(d.DHKey) || len(d.Name) > 60 {
+func (newDevice NewDevice) check() error {
+	if len(newDevice.SigningKey) != ed25519.PublicKeySize || !ValidX25519(newDevice.DHKey) || len(newDevice.Name) > 60 {
 		return apperr.Invalid("Invalid device keys")
 	}
 	return nil
 }
 
-func (d NewDevice) signedBy(identityKey []byte, username string) bool {
-	return Verify(identityKey, SignedBytes("device", []byte(username), d.SigningKey, d.DHKey), d.IdentitySignature)
+func (newDevice NewDevice) signedBy(identityKey []byte, username string) bool {
+	return Verify(identityKey, SignedBytes("device", []byte(username), newDevice.SigningKey, newDevice.DHKey), newDevice.IdentitySignature)
 }
 
 // Argon2id with the OWASP minimum parameters.
@@ -103,6 +103,6 @@ func checkPassword(password string) error {
 }
 
 func hash(value string) []byte {
-	sum := sha256.Sum256([]byte(value))
-	return sum[:]
+	digest := sha256.Sum256([]byte(value))
+	return digest[:]
 }

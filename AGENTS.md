@@ -72,6 +72,9 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Pass `context.Context` through all layers.
 - Responses: `{success, message, data, meta}`; errors add `error.code`.
 - No AI attribution in commits.
+- Names are readability first: `user` not `u`, `request` not `req`, `database` not `db`, receivers like
+  `chatService`, plurals for collections. Keep `err`, `ctx`, `ok`, `i`, `id`, `t`. Do not rename
+  old code in unrelated changes.
 
 ## Research
 `docs/research/` (sources, BS calendar, methods, open questions), `docs/mathematics/bs-conversion.md`,

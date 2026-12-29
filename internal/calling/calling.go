@@ -26,25 +26,25 @@ type App struct {
 	Hub      *realtime.Hub
 }
 
-func New(db *gorm.DB, cfg config.Config) *App {
+func New(database *gorm.DB, appConfig config.Config) *App {
 	hub := realtime.NewHub()
-	accounts := identity.NewService(db, mailcheck.New(cfg.Production()), notify.New(cfg.Notify), hub)
-	if len(cfg.GoogleClients) > 0 {
-		accounts.Google = google.NewVerifier(cfg.GoogleClients)
+	accounts := identity.NewService(database, mailcheck.New(appConfig.Production()), notify.New(appConfig.Notify), hub)
+	if len(appConfig.GoogleClients) > 0 {
+		accounts.Google = google.NewVerifier(appConfig.GoogleClients)
 	}
-	messages := &chat.Service{DB: db, Events: hub}
-	calls := &call.Service{DB: db, Chat: messages}
-	if cfg.LiveKitKey != "" {
-		calls.Media = livekit.New(cfg.LiveKitURL, cfg.LiveKitAPIURL, cfg.LiveKitKey, cfg.LiveKitSecret)
+	messages := &chat.Service{Database: database, Events: hub}
+	calls := &call.Service{Database: database, Chat: messages}
+	if appConfig.LiveKitKey != "" {
+		calls.Media = livekit.New(appConfig.LiveKitURL, appConfig.LiveKitAPIURL, appConfig.LiveKitKey, appConfig.LiveKitSecret)
 	}
 	accounts.MembershipChanged = chat.ChangedForUser
 	accounts.DevicesRevoked = calls.RemoveDevices
 	hub.Accounts, hub.Chat = accounts, messages
 	return &App{
 		Accounts: accounts,
-		Keys:     &keys.Service{DB: db},
+		Keys:     &keys.Service{Database: database},
 		Chat:     messages,
-		Pujas:    &puja.Service{DB: db, Chat: messages, Events: hub, Removed: calls.RemoveUser, Ended: calls.EndAll},
+		Pujas:    &puja.Service{Database: database, Chat: messages, Events: hub, Removed: calls.RemoveUser, Ended: calls.EndAll},
 		Calls:    calls,
 		Hub:      hub,
 	}

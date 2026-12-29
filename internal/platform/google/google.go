@@ -34,7 +34,7 @@ type Verifier struct {
 	Now       func() time.Time
 
 	client  http.Client
-	mu      sync.Mutex
+	mutex   sync.Mutex
 	keys    map[string]*rsa.PublicKey
 	fetched time.Time
 }
@@ -45,7 +45,7 @@ func NewVerifier(clientIDs []string) *Verifier {
 }
 
 // Verify checks signature, issuer, audience, expiry and that Google verified the email.
-func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
+func (verifier *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
 		return Identity{}, ErrToken
@@ -60,7 +60,7 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 	if err != nil || decode(parts[0], &header) != nil || decode(parts[1], &claims) != nil || header.Alg != "RS256" {
 		return Identity{}, ErrToken
 	}
-	key, err := v.key(ctx, header.Kid)
+	key, err := verifier.key(ctx, header.Kid)
 	if err != nil {
 		return Identity{}, err
 	}
@@ -69,57 +69,57 @@ func (v *Verifier) Verify(ctx context.Context, token string) (Identity, error) {
 		return Identity{}, ErrToken
 	}
 	issuer := claims.Iss == "accounts.google.com" || claims.Iss == "https://accounts.google.com"
-	if !issuer || !slices.Contains(v.ClientIDs, claims.Aud) || v.Now().Unix() >= claims.Exp ||
+	if !issuer || !slices.Contains(verifier.ClientIDs, claims.Aud) || verifier.Now().Unix() >= claims.Exp ||
 		!claims.EmailVerified || claims.Sub == "" || claims.Email == "" {
 		return Identity{}, ErrToken
 	}
 	return Identity{Subject: claims.Sub, Email: claims.Email}, nil
 }
 
-func decode(part string, dst any) error {
+func decode(part string, destination any) error {
 	raw, err := base64.RawURLEncoding.DecodeString(part)
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(raw, dst)
+	return json.Unmarshal(raw, destination)
 }
 
 // key returns Google's public key, refetching hourly or for an unknown id at most once a minute.
-func (v *Verifier) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
-	v.mu.Lock()
-	defer v.mu.Unlock()
-	age := v.Now().Sub(v.fetched)
-	if k, ok := v.keys[id]; ok && age < time.Hour {
-		return k, nil
+func (verifier *Verifier) key(ctx context.Context, id string) (*rsa.PublicKey, error) {
+	verifier.mutex.Lock()
+	defer verifier.mutex.Unlock()
+	age := verifier.Now().Sub(verifier.fetched)
+	if publicKey, ok := verifier.keys[id]; ok && age < time.Hour {
+		return publicKey, nil
 	}
 	if age < time.Minute {
 		return nil, ErrToken
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, v.CertsURL, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, verifier.CertsURL, nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := v.client.Do(req)
+	response, err := verifier.client.Do(request)
 	if err != nil {
 		return nil, fmt.Errorf("fetch Google keys: %w", err)
 	}
-	defer res.Body.Close()
-	var set struct{ Keys []struct{ Kid, N, E string } }
-	if res.StatusCode != http.StatusOK || json.NewDecoder(res.Body).Decode(&set) != nil {
-		return nil, fmt.Errorf("fetch Google keys: %s", res.Status)
+	defer response.Body.Close()
+	var keySet struct{ Keys []struct{ Kid, N, E string } }
+	if response.StatusCode != http.StatusOK || json.NewDecoder(response.Body).Decode(&keySet) != nil {
+		return nil, fmt.Errorf("fetch Google keys: %s", response.Status)
 	}
 	keys := map[string]*rsa.PublicKey{}
-	for _, k := range set.Keys {
-		n, errN := base64.RawURLEncoding.DecodeString(k.N)
-		e, errE := base64.RawURLEncoding.DecodeString(k.E)
+	for _, jsonKey := range keySet.Keys {
+		modulus, errN := base64.RawURLEncoding.DecodeString(jsonKey.N)
+		exponent, errE := base64.RawURLEncoding.DecodeString(jsonKey.E)
 		if errN != nil || errE != nil {
 			continue
 		}
-		keys[k.Kid] = &rsa.PublicKey{N: new(big.Int).SetBytes(n), E: int(new(big.Int).SetBytes(e).Int64())}
+		keys[jsonKey.Kid] = &rsa.PublicKey{N: new(big.Int).SetBytes(modulus), E: int(new(big.Int).SetBytes(exponent).Int64())}
 	}
-	v.keys, v.fetched = keys, v.Now()
-	if k, ok := keys[id]; ok {
-		return k, nil
+	verifier.keys, verifier.fetched = keys, verifier.Now()
+	if publicKey, ok := keys[id]; ok {
+		return publicKey, nil
 	}
 	return nil, ErrToken
 }

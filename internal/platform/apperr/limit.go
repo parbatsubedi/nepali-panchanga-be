@@ -9,33 +9,33 @@ import (
 
 // Limiter allows n events per window for each key. It is per process.
 type Limiter struct {
-	n      int
+	limit  int
 	window time.Duration
 
-	mu    sync.Mutex
+	mutex sync.Mutex
 	seen  map[string]int
 	reset time.Time
 }
 
-func NewLimiter(n int, window time.Duration) *Limiter {
-	return &Limiter{n: n, window: window, seen: map[string]int{}}
+func NewLimiter(limit int, window time.Duration) *Limiter {
+	return &Limiter{limit: limit, window: window, seen: map[string]int{}}
 }
 
-func (l *Limiter) Allow(key string) bool {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if now := time.Now(); now.After(l.reset) {
-		l.seen, l.reset = map[string]int{}, now.Add(l.window)
+func (limiter *Limiter) Allow(key string) bool {
+	limiter.mutex.Lock()
+	defer limiter.mutex.Unlock()
+	if now := time.Now(); now.After(limiter.reset) {
+		limiter.seen, limiter.reset = map[string]int{}, now.Add(limiter.window)
 	}
-	l.seen[key]++
-	return l.seen[key] <= l.n
+	limiter.seen[key]++
+	return limiter.seen[key] <= limiter.limit
 }
 
 // PerIP limits a route by client address.
-func (l *Limiter) PerIP() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		if !l.Allow(c.ClientIP()) {
-			Write(c, nil, TooMany())
+func (limiter *Limiter) PerIP() gin.HandlerFunc {
+	return func(ginContext *gin.Context) {
+		if !limiter.Allow(ginContext.ClientIP()) {
+			Write(ginContext, nil, TooMany())
 		}
 	}
 }

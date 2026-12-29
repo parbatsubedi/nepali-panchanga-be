@@ -10,7 +10,6 @@ import (
 	"crypto/mlkem"
 	"crypto/rand"
 	"crypto/sha3"
-	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -42,38 +41,38 @@ import (
 
 // outbox captures the codes instead of sending them.
 type outbox struct {
-	mu   sync.Mutex
-	last map[string]string
+	mutex sync.Mutex
+	last  map[string]string
 }
 
 var sixDigits = regexp.MustCompile(`[0-9]{6}`)
 
-func (o *outbox) put(to, body string) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	o.last[to] = sixDigits.FindString(body)
+func (box *outbox) put(to, body string) {
+	box.mutex.Lock()
+	defer box.mutex.Unlock()
+	box.last[to] = sixDigits.FindString(body)
 }
-func (o *outbox) Email(_ context.Context, to, _, body string) error { o.put(to, body); return nil }
-func (o *outbox) SMS(_ context.Context, to, body string) error      { o.put(to, body); return nil }
+func (box *outbox) Email(_ context.Context, to, _, body string) error { box.put(to, body); return nil }
+func (box *outbox) SMS(_ context.Context, to, body string) error      { box.put(to, body); return nil }
 
 type fakeGoogle map[string]google.Identity
 
-func (f fakeGoogle) Verify(_ context.Context, token string) (google.Identity, error) {
-	if who, ok := f[token]; ok {
-		return who, nil
+func (verifier fakeGoogle) Verify(_ context.Context, token string) (google.Identity, error) {
+	if googleAccount, ok := verifier[token]; ok {
+		return googleAccount, nil
 	}
 	return google.Identity{}, google.ErrToken
 }
 
 type world struct {
-	t      *testing.T
-	db     *gorm.DB
-	app    *calling.App
-	url    string
-	mail   *outbox
-	google fakeGoogle
+	t           *testing.T
+	database    *gorm.DB
+	application *calling.App
+	baseURL     string
+	mail        *outbox
+	google      fakeGoogle
 
-	mu      sync.Mutex
+	mutex   sync.Mutex
 	removed []string // identities the fake LiveKit was told to remove
 }
 
@@ -84,75 +83,75 @@ func newWorld(t *testing.T) *world {
 		t.Skip("set TEST_DATABASE_URL (make test-db)")
 	}
 	ctx := context.Background()
-	db, err := database.Open(ctx, url)
+	connection, err := database.Open(ctx, url)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Exec("DROP SCHEMA public CASCADE").Error; err != nil {
+	if err := connection.Exec("DROP SCHEMA public CASCADE").Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := db.Exec("CREATE SCHEMA public").Error; err != nil {
+	if err := connection.Exec("CREATE SCHEMA public").Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := database.Migrate(ctx, db, migrations.Files); err != nil {
+	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
 		t.Fatal(err)
 	}
 	// A second run must change nothing.
-	if err := database.Migrate(ctx, db, migrations.Files); err != nil {
+	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
 		t.Fatal(err)
 	}
-	w := &world{t: t, db: db, mail: &outbox{last: map[string]string{}}, google: fakeGoogle{}}
-	media := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-		if strings.HasSuffix(r.URL.Path, "/RemoveParticipant") {
-			var req struct{ Identity string }
-			_ = json.NewDecoder(r.Body).Decode(&req)
-			w.mu.Lock()
-			w.removed = append(w.removed, req.Identity)
-			w.mu.Unlock()
+	testWorld := &world{t: t, database: connection, mail: &outbox{last: map[string]string{}}, google: fakeGoogle{}}
+	media := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if strings.HasSuffix(request.URL.Path, "/RemoveParticipant") {
+			var removal struct{ Identity string }
+			_ = json.NewDecoder(request.Body).Decode(&removal)
+			testWorld.mutex.Lock()
+			testWorld.removed = append(testWorld.removed, removal.Identity)
+			testWorld.mutex.Unlock()
 		}
-		_, _ = rw.Write([]byte("{}"))
+		_, _ = writer.Write([]byte("{}"))
 	}))
 	t.Cleanup(media.Close)
 
 	gin.SetMode(gin.ReleaseMode)
-	w.app = calling.New(db, config.Config{Environment: "development", LiveKitURL: "ws://media", LiveKitAPIURL: media.URL,
+	testWorld.application = calling.New(connection, config.Config{Environment: "development", LiveKitURL: "ws://media", LiveKitAPIURL: media.URL,
 		LiveKitKey: "key", LiveKitSecret: "0123456789012345678901234567890123"})
-	w.app.Accounts.Send, w.app.Accounts.Google = w.mail, w.google
-	a := w.app
-	api := httptest.NewServer(server.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)),
-		identityapi.New(a.Accounts), keysapi.New(a.Keys, a.Accounts, a.Hub), chatapi.New(a.Chat, a.Accounts),
-		pujaapi.New(a.Pujas, a.Accounts), httpapi.New(a.Calls, a.Accounts), a.Hub))
-	t.Cleanup(api.Close)
-	t.Cleanup(a.Hub.Close)
-	w.url = api.URL + "/api"
-	return w
+	testWorld.application.Accounts.Send, testWorld.application.Accounts.Google = testWorld.mail, testWorld.google
+	application := testWorld.application
+	apiServer := httptest.NewServer(server.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)),
+		identityapi.New(application.Accounts), keysapi.New(application.Keys, application.Accounts, application.Hub), chatapi.New(application.Chat, application.Accounts),
+		pujaapi.New(application.Pujas, application.Accounts), httpapi.New(application.Calls, application.Accounts), application.Hub))
+	t.Cleanup(apiServer.Close)
+	t.Cleanup(application.Hub.Close)
+	testWorld.baseURL = apiServer.URL + "/api"
+	return testWorld
 }
 
 // do sends a request and expects the status; dst receives the data field.
-func (w *world) do(token, method, path string, body any, status int, dst any) string {
-	w.t.Helper()
+func (testWorld *world) do(token, method, path string, body any, status int, destination any) string {
+	testWorld.t.Helper()
 	raw, _ := json.Marshal(body)
-	req, _ := http.NewRequest(method, w.url+path, bytes.NewReader(raw))
+	request, _ := http.NewRequest(method, testWorld.baseURL+path, bytes.NewReader(raw))
 	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Authorization", "Bearer "+token)
 	}
-	res, err := http.DefaultClient.Do(req)
+	response, err := http.DefaultClient.Do(request)
 	if err != nil {
-		w.t.Fatal(err)
+		testWorld.t.Fatal(err)
 	}
-	defer res.Body.Close()
+	defer response.Body.Close()
 	var envelope struct {
 		Data  json.RawMessage
 		Error struct{ Code string }
 	}
-	text, _ := io.ReadAll(res.Body)
+	text, _ := io.ReadAll(response.Body)
 	_ = json.Unmarshal(text, &envelope)
-	if res.StatusCode != status {
-		w.t.Fatalf("%s %s = %d %s, want %d", method, path, res.StatusCode, text, status)
+	if response.StatusCode != status {
+		testWorld.t.Fatalf("%s %s = %d %s, want %d", method, path, response.StatusCode, text, status)
 	}
-	if dst != nil {
-		if err := json.Unmarshal(envelope.Data, dst); err != nil {
-			w.t.Fatal(err)
+	if destination != nil {
+		if err := json.Unmarshal(envelope.Data, destination); err != nil {
+			testWorld.t.Fatal(err)
 		}
 	}
 	return envelope.Error.Code
@@ -163,73 +162,73 @@ type client struct {
 	username string
 	identity ed25519.PrivateKey
 	signing  ed25519.PrivateKey
-	dh       *ecdh.PrivateKey
-	kem      *mlkem.DecapsulationKey768
+	dhKey    *ecdh.PrivateKey
+	kemKey   *mlkem.DecapsulationKey768
 	signedEC *ecdh.PrivateKey
 
 	token, userID, deviceID string
 }
 
 func x25519() *ecdh.PrivateKey {
-	k, _ := ecdh.X25519().GenerateKey(rand.Reader)
-	return k
+	privateKey, _ := ecdh.X25519().GenerateKey(rand.Reader)
+	return privateKey
 }
 
 func newClient(username string) *client {
-	c := &client{username: username, dh: x25519(), signedEC: x25519()}
-	_, c.identity, _ = ed25519.GenerateKey(rand.Reader)
-	_, c.signing, _ = ed25519.GenerateKey(rand.Reader)
-	c.kem, _ = mlkem.GenerateKey768()
-	return c
+	appUser := &client{username: username, dhKey: x25519(), signedEC: x25519()}
+	_, appUser.identity, _ = ed25519.GenerateKey(rand.Reader)
+	_, appUser.signing, _ = ed25519.GenerateKey(rand.Reader)
+	appUser.kemKey, _ = mlkem.GenerateKey768()
+	return appUser
 }
 
-func public(k ed25519.PrivateKey) []byte { return k.Public().(ed25519.PublicKey) }
+func public(privateKey ed25519.PrivateKey) []byte { return privateKey.Public().(ed25519.PublicKey) }
 
-func (c *client) record() identity.NewDevice {
-	d := identity.NewDevice{Name: "phone", SigningKey: public(c.signing), DHKey: c.dh.PublicKey().Bytes()}
-	d.IdentitySignature = ed25519.Sign(c.identity, identity.SignedBytes("device", []byte(c.username), d.SigningKey, d.DHKey))
-	return d
+func (appUser *client) record() identity.NewDevice {
+	newDevice := identity.NewDevice{Name: "phone", SigningKey: public(appUser.signing), DHKey: appUser.dhKey.PublicKey().Bytes()}
+	newDevice.IdentitySignature = ed25519.Sign(appUser.identity, identity.SignedBytes("device", []byte(appUser.username), newDevice.SigningKey, newDevice.DHKey))
+	return newDevice
 }
 
-func (w *world) signedIn(c *client, r identity.Result) *client {
-	c.token, c.userID, c.deviceID = r.Token, r.User.ID, r.Device.ID
-	return c
+func (testWorld *world) signedIn(appUser *client, result identity.Result) *client {
+	appUser.token, appUser.userID, appUser.deviceID = result.Token, result.User.ID, result.Device.ID
+	return appUser
 }
 
 // register signs a user up by mobile number and uploads prekeys.
-func (w *world) register(username, phone string) *client {
-	w.t.Helper()
-	c := newClient(username)
+func (testWorld *world) register(username, phone string) *client {
+	testWorld.t.Helper()
+	appUser := newClient(username)
 	email := username + "@yopmail.com"
 	var started struct {
 		ID string `json:"registration_id"`
 	}
-	w.do("", "POST", "/auth/phone/start", gin.H{"phone": phone, "email": email}, 200, &started)
+	testWorld.do("", "POST", "/auth/phone/start", gin.H{"phone": phone, "email": email}, 200, &started)
 	var result identity.Result
-	w.do("", "POST", "/auth/phone/register", identity.PhoneRegistration{
-		RegistrationID: started.ID, PhoneCode: w.mail.last[phone], EmailCode: w.mail.last[email],
-		Username: username, Password: "correct horse battery", IdentityKey: public(c.identity), Device: c.record(),
+	testWorld.do("", "POST", "/auth/phone/register", identity.PhoneRegistration{
+		RegistrationID: started.ID, PhoneCode: testWorld.mail.last[phone], EmailCode: testWorld.mail.last[email],
+		Username: username, Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record(),
 	}, 200, &result)
-	w.signedIn(c, result)
-	w.upload(c, 1, 3)
-	return c
+	testWorld.signedIn(appUser, result)
+	testWorld.upload(appUser, 1, 3)
+	return appUser
 }
 
-func (c *client) prekey(class, kind string, id int64, key []byte) keys.Prekey {
-	return keys.Prekey{KeyID: id, PublicKey: key, Signature: ed25519.Sign(c.signing, keys.SignedBytes(class, kind, id, key))}
+func (appUser *client) prekey(class, kind string, id int64, key []byte) keys.Prekey {
+	return keys.Prekey{KeyID: id, PublicKey: key, Signature: ed25519.Sign(appUser.signing, keys.SignedBytes(class, kind, id, key))}
 }
 
-func (w *world) upload(c *client, from, count int64) {
-	w.t.Helper()
-	signedEC := c.prekey("signed", keys.KindEC, 1, c.signedEC.PublicKey().Bytes())
-	lastResort := c.prekey("signed", keys.KindKEM, 1, c.kem.EncapsulationKey().Bytes())
-	u := keys.Upload{SignedEC: &signedEC, LastResortKEM: &lastResort}
+func (testWorld *world) upload(appUser *client, from, count int64) {
+	testWorld.t.Helper()
+	signedEC := appUser.prekey("signed", keys.KindEC, 1, appUser.signedEC.PublicKey().Bytes())
+	lastResort := appUser.prekey("signed", keys.KindKEM, 1, appUser.kemKey.EncapsulationKey().Bytes())
+	upload := keys.Upload{SignedEC: &signedEC, LastResortKEM: &lastResort}
 	for id := from; id < from+count; id++ {
-		one, _ := mlkem.GenerateKey768()
-		u.OneTimeKEM = append(u.OneTimeKEM, c.prekey("one-time", keys.KindKEM, id, one.EncapsulationKey().Bytes()))
-		u.OneTimeEC = append(u.OneTimeEC, keys.Prekey{KeyID: id, PublicKey: x25519().PublicKey().Bytes()})
+		oneTimeKey, _ := mlkem.GenerateKey768()
+		upload.OneTimeKEM = append(upload.OneTimeKEM, appUser.prekey("one-time", keys.KindKEM, id, oneTimeKey.EncapsulationKey().Bytes()))
+		upload.OneTimeEC = append(upload.OneTimeEC, keys.Prekey{KeyID: id, PublicKey: x25519().PublicKey().Bytes()})
 	}
-	w.do(c.token, "PUT", "/keys", u, 200, nil)
+	testWorld.do(appUser.token, "PUT", "/keys", upload, 200, nil)
 }
 
 // seal and open stand in for the app: the key mixes X25519 with ML-KEM-768, so
@@ -237,49 +236,47 @@ func (w *world) upload(c *client, from, count int64) {
 func aead(classical, postQuantum []byte) cipher.AEAD {
 	key := sha3.Sum256(append(append([]byte("test-pqxdh"), classical...), postQuantum...))
 	block, _ := aes.NewCipher(key[:])
-	g, _ := cipher.NewGCMWithRandomNonce(block)
-	return g
+	gcm, _ := cipher.NewGCMWithRandomNonce(block)
+	return gcm
 }
 
 type wire struct{ Ephemeral, KEM, Sealed []byte }
 
 // seal encrypts to the recipient's signed EC key and last-resort KEM key, whose
 // private halves the test keeps.
-func seal(t *testing.T, b keys.Bundle, lastResort []byte, text string) []byte {
+func seal(t *testing.T, bundle keys.Bundle, lastResort []byte, text string) []byte {
 	kemKey, err := mlkem.NewEncapsulationKey768(lastResort)
 	if err != nil {
 		t.Fatal(err)
 	}
-	peer, err := ecdh.X25519().NewPublicKey(b.SignedEC.PublicKey)
+	peer, err := ecdh.X25519().NewPublicKey(bundle.SignedEC.PublicKey)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ephemeral := x25519()
 	classical, _ := ephemeral.ECDH(peer)
 	shared, capsule := kemKey.Encapsulate()
-	out, _ := json.Marshal(wire{ephemeral.PublicKey().Bytes(), capsule, aead(classical, shared).Seal(nil, nil, []byte(text), nil)})
-	return out
+	encoded, _ := json.Marshal(wire{ephemeral.PublicKey().Bytes(), capsule, aead(classical, shared).Seal(nil, nil, []byte(text), nil)})
+	return encoded
 }
 
-func (c *client) open(data []byte) (string, error) {
-	var m wire
-	if err := json.Unmarshal(data, &m); err != nil {
+func (appUser *client) open(data []byte) (string, error) {
+	var sealedMessage wire
+	if err := json.Unmarshal(data, &sealedMessage); err != nil {
 		return "", err
 	}
-	peer, err := ecdh.X25519().NewPublicKey(m.Ephemeral)
+	peer, err := ecdh.X25519().NewPublicKey(sealedMessage.Ephemeral)
 	if err != nil {
 		return "", err
 	}
-	classical, err := c.signedEC.ECDH(peer)
+	classical, err := appUser.signedEC.ECDH(peer)
 	if err != nil {
 		return "", err
 	}
-	shared, err := c.kem.Decapsulate(m.KEM)
+	shared, err := appUser.kemKey.Decapsulate(sealedMessage.KEM)
 	if err != nil {
 		return "", err
 	}
-	plain, err := aead(classical, shared).Open(nil, nil, m.Sealed, nil)
+	plain, err := aead(classical, shared).Open(nil, nil, sealedMessage.Sealed, nil)
 	return string(plain), err
 }
-
-func b64(b []byte) string { return base64.StdEncoding.EncodeToString(b) }

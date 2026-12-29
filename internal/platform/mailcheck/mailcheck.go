@@ -30,15 +30,15 @@ type Checker struct {
 }
 
 func New(strict bool) *Checker {
-	c := &Checker{Strict: strict, LookupMX: net.DefaultResolver.LookupMX, blocked: map[string]bool{}}
+	checker := &Checker{Strict: strict, LookupMX: net.DefaultResolver.LookupMX, blocked: map[string]bool{}}
 	for _, domain := range strings.Fields(disposable) {
-		c.blocked[domain] = true
+		checker.blocked[domain] = true
 	}
-	return c
+	return checker
 }
 
 // Check returns the address in its stored, lower-case form.
-func (c *Checker) Check(ctx context.Context, address string) (string, error) {
+func (checker *Checker) Check(ctx context.Context, address string) (string, error) {
 	address = strings.ToLower(strings.TrimSpace(address))
 	parsed, err := mail.ParseAddress(address)
 	if err != nil || parsed.Address != address || len(address) > 254 {
@@ -48,16 +48,16 @@ func (c *Checker) Check(ctx context.Context, address string) (string, error) {
 	if !strings.Contains(domain, ".") || strings.HasPrefix(domain, "[") || strings.HasSuffix(domain, ".") {
 		return "", ErrFormat
 	}
-	if !c.Strict {
+	if !checker.Strict {
 		return address, nil
 	}
 	// Subdomains of a listed domain are blocked too.
 	for parent := domain; strings.Contains(parent, "."); parent = parent[strings.Index(parent, ".")+1:] {
-		if c.blocked[parent] {
+		if checker.blocked[parent] {
 			return "", ErrDisposable
 		}
 	}
-	records, err := c.LookupMX(ctx, domain)
+	records, err := checker.LookupMX(ctx, domain)
 	if err != nil || len(records) == 0 || records[0].Host == "." {
 		return "", ErrDomain
 	}

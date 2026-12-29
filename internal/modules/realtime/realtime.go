@@ -42,7 +42,7 @@ type Hub struct {
 	Accounts *identity.Service
 	Chat     *chat.Service
 
-	mu      sync.Mutex
+	mutex   sync.Mutex
 	devices map[string]*connection
 	closed  bool
 	sends   *apperr.Limiter
@@ -52,73 +52,73 @@ func NewHub() *Hub {
 	return &Hub{devices: map[string]*connection{}, sends: apperr.NewLimiter(120, time.Minute)}
 }
 
-func (h *Hub) Notify(deviceIDs []string, event string, data any) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
+func (hub *Hub) Notify(deviceIDs []string, event string, data any) {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
 	for _, id := range deviceIDs {
-		if c := h.devices[id]; c != nil {
-			push(c, frame{Type: event, Data: data})
+		if socketClient := hub.devices[id]; socketClient != nil {
+			push(socketClient, frame{Type: event, Data: data})
 		}
 	}
 }
 
 // push drops a client too slow to keep up rather than blocking the others.
-func push(c *connection, f frame) {
+func push(socketClient *connection, message frame) {
 	select {
-	case c.send <- f:
+	case socketClient.send <- message:
 	default:
-		c.close()
+		socketClient.close()
 	}
 }
 
-func (h *Hub) Disconnect(deviceID string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if c := h.devices[deviceID]; c != nil {
-		c.close()
+func (hub *Hub) Disconnect(deviceID string) {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+	if socketClient := hub.devices[deviceID]; socketClient != nil {
+		socketClient.close()
 	}
 }
 
 // Close ends every socket; server shutdown does not reach hijacked connections.
-func (h *Hub) Close() {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.closed = true
-	for _, c := range h.devices {
-		c.close()
+func (hub *Hub) Close() {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+	hub.closed = true
+	for _, socketClient := range hub.devices {
+		socketClient.close()
 	}
 }
 
-func (h *Hub) add(deviceID string, c *connection) bool {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if old := h.devices[deviceID]; old != nil {
-		old.close()
+func (hub *Hub) add(deviceID string, socketClient *connection) bool {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+	if previous := hub.devices[deviceID]; previous != nil {
+		previous.close()
 	}
-	h.devices[deviceID] = c
-	return !h.closed
+	hub.devices[deviceID] = socketClient
+	return !hub.closed
 }
 
-func (h *Hub) drop(deviceID string, c *connection) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.devices[deviceID] == c {
-		delete(h.devices, deviceID)
+func (hub *Hub) drop(deviceID string, socketClient *connection) {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+	if hub.devices[deviceID] == socketClient {
+		delete(hub.devices, deviceID)
 	}
 }
 
-func (h *Hub) Register(r gin.IRouter) { r.GET("/ws", h.serve) }
+func (hub *Hub) Register(router gin.IRouter) { router.GET("/ws", hub.serve) }
 
 // serve expects {"type":"auth","data":{"token":...}} first, so that no token is
 // ever in a URL or a log. Accept refuses a browser from another origin.
-func (h *Hub) serve(c *gin.Context) {
-	ws, err := websocket.Accept(c.Writer, c.Request, nil)
+func (hub *Hub) serve(ginContext *gin.Context) {
+	socket, err := websocket.Accept(ginContext.Writer, ginContext.Request, nil)
 	if err != nil {
 		return
 	}
-	defer ws.CloseNow()
-	ws.SetReadLimit(frameLimit)
-	ctx, cancel := context.WithCancel(context.WithoutCancel(c.Request.Context()))
+	defer socket.CloseNow()
+	socket.SetReadLimit(frameLimit)
+	ctx, cancel := context.WithCancel(context.WithoutCancel(ginContext.Request.Context()))
 	defer cancel()
 
 	var auth struct {
@@ -128,26 +128,26 @@ func (h *Hub) serve(c *gin.Context) {
 		} `json:"data"`
 	}
 	authCtx, authCancel := context.WithTimeout(ctx, 5*time.Second)
-	err = wsjson.Read(authCtx, ws, &auth)
+	err = wsjson.Read(authCtx, socket, &auth)
 	authCancel()
-	session, sessionErr := h.Accounts.Session(ctx, auth.Data.Token)
+	session, sessionErr := hub.Accounts.Session(ctx, auth.Data.Token)
 	if err != nil || auth.Type != "auth" || sessionErr != nil {
-		_ = ws.Close(websocket.StatusPolicyViolation, "authentication required")
+		_ = socket.Close(websocket.StatusPolicyViolation, "authentication required")
 		return
 	}
 
-	conn := &connection{send: make(chan frame, queue), close: cancel}
-	if !h.add(session.DeviceID, conn) {
+	socketClient := &connection{send: make(chan frame, queue), close: cancel}
+	if !hub.add(session.DeviceID, socketClient) {
 		return
 	}
-	defer h.drop(session.DeviceID, conn)
-	push(conn, frame{Type: "ready", Data: map[string]any{"device_id": session.DeviceID, "status": session.Status}})
-	go h.write(ctx, ws, conn, auth.Data.Token)
-	h.read(ctx, ws, conn, auth.Data.Token)
+	defer hub.drop(session.DeviceID, socketClient)
+	push(socketClient, frame{Type: "ready", Data: map[string]any{"device_id": session.DeviceID, "status": session.Status}})
+	go hub.write(ctx, socket, socketClient, auth.Data.Token)
+	hub.read(ctx, socket, socketClient, auth.Data.Token)
 }
 
-func (h *Hub) write(ctx context.Context, ws *websocket.Conn, c *connection, token string) {
-	defer c.close()
+func (hub *Hub) write(ctx context.Context, socket *websocket.Conn, socketClient *connection, token string) {
+	defer socketClient.close()
 	ticker := time.NewTicker(pingEvery)
 	defer ticker.Stop()
 	for {
@@ -155,15 +155,15 @@ func (h *Hub) write(ctx context.Context, ws *websocket.Conn, c *connection, toke
 		select {
 		case <-ctx.Done():
 			return
-		case f := <-c.send:
+		case message := <-socketClient.send:
 			writeCtx, cancel := context.WithTimeout(ctx, writeLimit)
-			err = wsjson.Write(writeCtx, ws, f)
+			err = wsjson.Write(writeCtx, socket, message)
 			cancel()
 		case <-ticker.C:
 			// The session may have been signed out since the socket opened.
 			pingCtx, cancel := context.WithTimeout(ctx, writeLimit)
-			if _, err = h.Accounts.Session(pingCtx, token); err == nil {
-				err = ws.Ping(pingCtx)
+			if _, err = hub.Accounts.Session(pingCtx, token); err == nil {
+				err = socket.Ping(pingCtx)
 			}
 			cancel()
 		}
@@ -173,52 +173,52 @@ func (h *Hub) write(ctx context.Context, ws *websocket.Conn, c *connection, toke
 	}
 }
 
-func (h *Hub) read(ctx context.Context, ws *websocket.Conn, c *connection, token string) {
+func (hub *Hub) read(ctx context.Context, socket *websocket.Conn, socketClient *connection, token string) {
 	for {
-		var in struct {
+		var incoming struct {
 			Type string          `json:"type"`
 			Ref  string          `json:"ref"`
 			Data json.RawMessage `json:"data"`
 		}
-		if err := wsjson.Read(ctx, ws, &in); err != nil {
+		if err := wsjson.Read(ctx, socket, &incoming); err != nil {
 			return
 		}
-		session, err := h.Accounts.Session(ctx, token)
+		session, err := hub.Accounts.Session(ctx, token)
 		if err != nil {
 			return
 		}
-		data, err := h.handle(ctx, session, in.Type, in.Data)
-		reply := frame{Type: "result", Ref: in.Ref, Data: data}
+		data, err := hub.handle(ctx, session, incoming.Type, incoming.Data)
+		reply := frame{Type: "result", Ref: incoming.Ref, Data: data}
 		if err != nil {
-			e := apperr.Public(err)
-			reply = frame{Type: "error", Ref: in.Ref, Data: map[string]any{"code": e.Code, "message": e.Message, "details": e.Details}}
+			appError := apperr.Public(err)
+			reply = frame{Type: "error", Ref: incoming.Ref, Data: map[string]any{"code": appError.Code, "message": appError.Message, "details": appError.Details}}
 		}
-		push(c, reply)
+		push(socketClient, reply)
 	}
 }
 
-func (h *Hub) handle(ctx context.Context, by identity.Session, kind string, data json.RawMessage) (any, error) {
-	if !by.Active() {
+func (hub *Hub) handle(ctx context.Context, caller identity.Session, kind string, data json.RawMessage) (any, error) {
+	if !caller.Active() {
 		return nil, apperr.New(http.StatusForbidden, "DEVICE_PENDING", "This device is not approved yet")
 	}
 	switch kind {
 	case "message.send":
-		var out chat.Outgoing
-		if json.Unmarshal(data, &out) != nil {
+		var outgoing chat.Outgoing
+		if json.Unmarshal(data, &outgoing) != nil {
 			return nil, apperr.Invalid("Invalid message")
 		}
-		if !h.sends.Allow(by.DeviceID) {
+		if !hub.sends.Allow(caller.DeviceID) {
 			return nil, apperr.TooMany()
 		}
-		return h.Chat.Send(ctx, by, out)
+		return hub.Chat.Send(ctx, caller, outgoing)
 	case "inbox.ack":
-		var ack struct {
+		var acknowledgement struct {
 			MessageIDs []string `json:"message_ids"`
 		}
-		if json.Unmarshal(data, &ack) != nil {
+		if json.Unmarshal(data, &acknowledgement) != nil {
 			return nil, apperr.Invalid("Invalid acknowledgement")
 		}
-		return nil, h.Chat.Ack(ctx, by.DeviceID, ack.MessageIDs)
+		return nil, hub.Chat.Ack(ctx, caller.DeviceID, acknowledgement.MessageIDs)
 	}
 	return nil, apperr.Invalid("Unknown type")
 }

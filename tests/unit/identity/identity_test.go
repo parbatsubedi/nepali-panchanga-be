@@ -11,9 +11,9 @@ import (
 )
 
 func TestSignedBytesAreUnambiguous(t *testing.T) {
-	a := identity.SignedBytes("x", []byte("ab"), []byte("c"))
-	b := identity.SignedBytes("x", []byte("a"), []byte("bc"))
-	if bytes.Equal(a, b) {
+	first := identity.SignedBytes("x", []byte("ab"), []byte("c"))
+	second := identity.SignedBytes("x", []byte("a"), []byte("bc"))
+	if bytes.Equal(first, second) {
 		t.Fatal("different fields encode alike")
 	}
 }

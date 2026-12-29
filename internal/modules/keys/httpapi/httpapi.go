@@ -24,28 +24,28 @@ func New(service *keys.Service, accounts *identity.Service, notify events.Notifi
 	return &Handler{service, identityapi.Require(accounts, true), notify, apperr.NewLimiter(10, time.Minute)}
 }
 
-func (h *Handler) Register(r gin.IRouter) {
-	r.PUT("/keys", h.auth, func(c *gin.Context) {
-		var req keys.Upload
-		if apperr.Bind(c, &req) {
-			apperr.Write(c, nil, h.service.Store(c.Request.Context(), identityapi.Session(c), req))
+func (handler *Handler) Register(router gin.IRouter) {
+	router.PUT("/keys", handler.auth, func(ginContext *gin.Context) {
+		var request keys.Upload
+		if apperr.Bind(ginContext, &request) {
+			apperr.Write(ginContext, nil, handler.service.Store(ginContext.Request.Context(), identityapi.Session(ginContext), request))
 		}
 	})
-	r.GET("/keys/count", h.auth, func(c *gin.Context) {
-		count, err := h.service.Count(c.Request.Context(), identityapi.Session(c).DeviceID)
-		apperr.Write(c, count, err)
+	router.GET("/keys/count", handler.auth, func(ginContext *gin.Context) {
+		count, err := handler.service.Count(ginContext.Request.Context(), identityapi.Session(ginContext).DeviceID)
+		apperr.Write(ginContext, count, err)
 	})
-	r.POST("/users/:id/prekey-bundles", h.auth, func(c *gin.Context) {
-		session, target := identityapi.Session(c), c.Param("id")
+	router.POST("/users/:id/prekey-bundles", handler.auth, func(ginContext *gin.Context) {
+		session, target := identityapi.Session(ginContext), ginContext.Param("id")
 		// Limited per pair and per target, so nobody can drain another's keys.
-		if !h.limit.Allow(session.UserID+">"+target) || !h.limit.Allow(">"+target) {
-			apperr.Write(c, nil, apperr.TooMany())
+		if !handler.limit.Allow(session.UserID+">"+target) || !handler.limit.Allow(">"+target) {
+			apperr.Write(ginContext, nil, apperr.TooMany())
 			return
 		}
-		claim, low, err := h.service.Claim(c.Request.Context(), session, target)
-		apperr.Write(c, claim, err)
+		claim, low, err := handler.service.Claim(ginContext.Request.Context(), session, target)
+		apperr.Write(ginContext, claim, err)
 		if err == nil {
-			h.events.Notify(low, "prekeys.low", nil)
+			handler.events.Notify(low, "prekeys.low", nil)
 		}
 	})
 }

@@ -16,27 +16,27 @@ func TestRealServer(t *testing.T) {
 	if url == "" {
 		t.Skip("set TEST_LIVEKIT_URL")
 	}
-	c := livekit.New(url, url, os.Getenv("TEST_LIVEKIT_KEY"), os.Getenv("TEST_LIVEKIT_SECRET"))
+	client := livekit.New(url, url, os.Getenv("TEST_LIVEKIT_KEY"), os.Getenv("TEST_LIVEKIT_SECRET"))
 	ctx := context.Background()
-	if err := c.CreateRoom(ctx, "check"); err != nil {
+	if err := client.CreateRoom(ctx, "check"); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.RemoveParticipant(ctx, "check", "nobody"); err != nil {
+	if err := client.RemoveParticipant(ctx, "check", "nobody"); err != nil {
 		t.Fatal(err)
 	}
-	token, err := c.JoinToken("check", "device", true)
+	token, err := client.JoinToken("check", "device", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := http.Get(url + "/rtc/validate?access_token=" + token)
+	response, err := http.Get(url + "/rtc/validate?access_token=" + token)
 	if err != nil {
 		t.Fatal(err)
 	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		t.Fatalf("join token refused: %s", res.Status)
+	response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("join token refused: %s", response.Status)
 	}
-	if err := c.DeleteRoom(ctx, "check"); err != nil {
+	if err := client.DeleteRoom(ctx, "check"); err != nil {
 		t.Fatal(err)
 	}
 }

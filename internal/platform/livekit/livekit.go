@@ -22,20 +22,20 @@ const joinTTL = 5 * time.Minute
 type Client struct {
 	URL    string // public WebSocket URL handed to apps
 	APIURL string // HTTP URL the backend calls
-	key    string
+	apiKey string
 	secret []byte
 	http   http.Client
 }
 
 func New(url, apiURL, key, secret string) *Client {
-	return &Client{URL: url, APIURL: strings.TrimRight(apiURL, "/"), key: key, secret: []byte(secret),
+	return &Client{URL: url, APIURL: strings.TrimRight(apiURL, "/"), apiKey: key, secret: []byte(secret),
 		http: http.Client{Timeout: 5 * time.Second}}
 }
 
 var encoding = base64.RawURLEncoding
 
-func (c *Client) sign(claims map[string]any) (string, error) {
-	claims["iss"] = c.key
+func (client *Client) sign(claims map[string]any) (string, error) {
+	claims["iss"] = client.apiKey
 	claims["nbf"] = time.Now().Add(-10 * time.Second).Unix()
 	claims["exp"] = time.Now().Add(joinTTL).Unix()
 	payload, err := json.Marshal(claims)
@@ -43,63 +43,63 @@ func (c *Client) sign(claims map[string]any) (string, error) {
 		return "", err
 	}
 	body := encoding.EncodeToString([]byte(`{"alg":"HS256","typ":"JWT"}`)) + "." + encoding.EncodeToString(payload)
-	return body + "." + encoding.EncodeToString(c.mac(body)), nil
+	return body + "." + encoding.EncodeToString(client.mac(body)), nil
 }
 
-func (c *Client) mac(body string) []byte {
-	m := hmac.New(sha256.New, c.secret)
-	m.Write([]byte(body))
-	return m.Sum(nil)
+func (client *Client) mac(body string) []byte {
+	hasher := hmac.New(sha256.New, client.secret)
+	hasher.Write([]byte(body))
+	return hasher.Sum(nil)
 }
 
 // JoinToken lets identity join room. Data channels stay off: chat goes through the
 // end-to-end encrypted message API only.
-func (c *Client) JoinToken(room, identity string, canPublish bool) (string, error) {
-	return c.sign(map[string]any{"sub": identity, "video": map[string]any{
+func (client *Client) JoinToken(room, identity string, canPublish bool) (string, error) {
+	return client.sign(map[string]any{"sub": identity, "video": map[string]any{
 		"room": room, "roomJoin": true, "canSubscribe": true, "canPublish": canPublish, "canPublishData": false,
 	}})
 }
 
-func (c *Client) call(ctx context.Context, method string, grant map[string]any, request map[string]any) error {
-	token, err := c.sign(map[string]any{"video": grant})
+func (client *Client) call(ctx context.Context, method string, grant map[string]any, payload map[string]any) error {
+	token, err := client.sign(map[string]any{"video": grant})
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(request)
+	body, err := json.Marshal(payload)
 	if err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
-		c.APIURL+"/twirp/livekit.RoomService/"+method, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		client.APIURL+"/twirp/livekit.RoomService/"+method, bytes.NewReader(body))
 	if err != nil {
 		return err
 	}
-	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
-	res, err := c.http.Do(req)
+	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set("Content-Type", "application/json")
+	response, err := client.http.Do(request)
 	if err != nil {
 		return fmt.Errorf("livekit %s: %w", method, err)
 	}
-	defer res.Body.Close()
+	defer response.Body.Close()
 	// 404 means the room or participant is already gone.
-	if res.StatusCode >= 300 && res.StatusCode != http.StatusNotFound {
-		return fmt.Errorf("livekit %s: %s", method, res.Status)
+	if response.StatusCode >= 300 && response.StatusCode != http.StatusNotFound {
+		return fmt.Errorf("livekit %s: %s", method, response.Status)
 	}
 	return nil
 }
 
 // CreateRoom is safe to repeat.
-func (c *Client) CreateRoom(ctx context.Context, room string) error {
-	return c.call(ctx, "CreateRoom", map[string]any{"roomCreate": true},
+func (client *Client) CreateRoom(ctx context.Context, room string) error {
+	return client.call(ctx, "CreateRoom", map[string]any{"roomCreate": true},
 		map[string]any{"name": room, "empty_timeout": 300})
 }
 
-func (c *Client) DeleteRoom(ctx context.Context, room string) error {
-	return c.call(ctx, "DeleteRoom", map[string]any{"roomCreate": true}, map[string]any{"room": room})
+func (client *Client) DeleteRoom(ctx context.Context, room string) error {
+	return client.call(ctx, "DeleteRoom", map[string]any{"roomCreate": true}, map[string]any{"room": room})
 }
 
-func (c *Client) RemoveParticipant(ctx context.Context, room, identity string) error {
-	return c.call(ctx, "RemoveParticipant", map[string]any{"roomAdmin": true, "room": room},
+func (client *Client) RemoveParticipant(ctx context.Context, room, identity string) error {
+	return client.call(ctx, "RemoveParticipant", map[string]any{"roomAdmin": true, "room": room},
 		map[string]any{"room": room, "identity": identity})
 }
 
@@ -116,14 +116,14 @@ type Event struct {
 }
 
 // Webhook verifies the token LiveKit signs over the body hash, then decodes the event.
-func (c *Client) Webhook(authorization string, body []byte) (Event, error) {
+func (client *Client) Webhook(authorization string, body []byte) (Event, error) {
 	var event Event
 	parts := strings.Split(strings.TrimPrefix(authorization, "Bearer "), ".")
 	if len(parts) != 3 {
 		return event, ErrWebhook
 	}
 	signature, err := encoding.DecodeString(parts[2])
-	if err != nil || !hmac.Equal(signature, c.mac(parts[0]+"."+parts[1])) {
+	if err != nil || !hmac.Equal(signature, client.mac(parts[0]+"."+parts[1])) {
 		return event, ErrWebhook
 	}
 	var claims struct {
@@ -135,7 +135,7 @@ func (c *Client) Webhook(authorization string, body []byte) (Event, error) {
 		return event, ErrWebhook
 	}
 	digest := sha256.Sum256(body)
-	if claims.Iss != c.key || time.Now().Unix() >= claims.Exp ||
+	if claims.Iss != client.apiKey || time.Now().Unix() >= claims.Exp ||
 		claims.Sha256 != base64.StdEncoding.EncodeToString(digest[:]) || json.Unmarshal(body, &event) != nil {
 		return event, ErrWebhook
 	}

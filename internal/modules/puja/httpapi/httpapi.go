@@ -22,71 +22,71 @@ func New(service *puja.Service, accounts *identity.Service) *Handler {
 	return &Handler{service, identityapi.Require(accounts, true), apperr.NewLimiter(20, time.Minute)}
 }
 
-func (h *Handler) Register(r gin.IRouter) {
-	g := r.Group("/pujas", h.auth)
-	g.POST("", func(c *gin.Context) {
-		var req puja.Input
-		if apperr.Bind(c, &req) {
-			p, err := h.service.Create(c.Request.Context(), identityapi.Session(c), req)
-			apperr.Write(c, p, err)
+func (handler *Handler) Register(router gin.IRouter) {
+	group := router.Group("/pujas", handler.auth)
+	group.POST("", func(ginContext *gin.Context) {
+		var request puja.Input
+		if apperr.Bind(ginContext, &request) {
+			event, err := handler.service.Create(ginContext.Request.Context(), identityapi.Session(ginContext), request)
+			apperr.Write(ginContext, event, err)
 		}
 	})
-	g.GET("", func(c *gin.Context) {
-		list, err := h.service.List(c.Request.Context(), identityapi.Session(c).UserID)
-		apperr.Write(c, list, err)
+	group.GET("", func(ginContext *gin.Context) {
+		list, err := handler.service.List(ginContext.Request.Context(), identityapi.Session(ginContext).UserID)
+		apperr.Write(ginContext, list, err)
 	})
-	g.POST("/join", func(c *gin.Context) {
-		var req struct {
+	group.POST("/join", func(ginContext *gin.Context) {
+		var request struct {
 			Code string `json:"code"`
 		}
-		if !h.joins.Allow(identityapi.Session(c).UserID) {
-			apperr.Write(c, nil, apperr.TooMany())
-		} else if apperr.Bind(c, &req) {
-			p, err := h.service.Join(c.Request.Context(), identityapi.Session(c), req.Code)
-			apperr.Write(c, p, err)
+		if !handler.joins.Allow(identityapi.Session(ginContext).UserID) {
+			apperr.Write(ginContext, nil, apperr.TooMany())
+		} else if apperr.Bind(ginContext, &request) {
+			event, err := handler.service.Join(ginContext.Request.Context(), identityapi.Session(ginContext), request.Code)
+			apperr.Write(ginContext, event, err)
 		}
 	})
-	g.GET("/:id", func(c *gin.Context) {
-		p, err := h.service.Get(c.Request.Context(), identityapi.Session(c).UserID, c.Param("id"))
-		apperr.Write(c, p, err)
+	group.GET("/:id", func(ginContext *gin.Context) {
+		event, err := handler.service.Get(ginContext.Request.Context(), identityapi.Session(ginContext).UserID, ginContext.Param("id"))
+		apperr.Write(ginContext, event, err)
 	})
-	g.PATCH("/:id", func(c *gin.Context) {
-		var req puja.Input
-		if apperr.Bind(c, &req) {
-			p, err := h.service.Update(c.Request.Context(), identityapi.Session(c), c.Param("id"), req)
-			apperr.Write(c, p, err)
+	group.PATCH("/:id", func(ginContext *gin.Context) {
+		var request puja.Input
+		if apperr.Bind(ginContext, &request) {
+			event, err := handler.service.Update(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), request)
+			apperr.Write(ginContext, event, err)
 		}
 	})
-	g.POST("/:id/members", func(c *gin.Context) {
-		var req struct {
+	group.POST("/:id/members", func(ginContext *gin.Context) {
+		var request struct {
 			Users []string `json:"users"`
 		}
-		if apperr.Bind(c, &req) {
-			apperr.Write(c, nil, h.service.Add(c.Request.Context(), identityapi.Session(c), c.Param("id"), req.Users))
+		if apperr.Bind(ginContext, &request) {
+			apperr.Write(ginContext, nil, handler.service.Add(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), request.Users))
 		}
 	})
-	g.DELETE("/:id/members/:user", func(c *gin.Context) {
-		apperr.Write(c, nil, h.service.Remove(c.Request.Context(), identityapi.Session(c), c.Param("id"), c.Param("user")))
+	group.DELETE("/:id/members/:user", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.Remove(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), ginContext.Param("user")))
 	})
-	g.PUT("/:id/members/:user/role", func(c *gin.Context) {
-		var req struct {
+	group.PUT("/:id/members/:user/role", func(ginContext *gin.Context) {
+		var request struct {
 			Role string `json:"role"`
 		}
-		if apperr.Bind(c, &req) {
-			apperr.Write(c, nil, h.service.SetRole(c.Request.Context(), identityapi.Session(c), c.Param("id"), c.Param("user"), req.Role))
+		if apperr.Bind(ginContext, &request) {
+			apperr.Write(ginContext, nil, handler.service.SetRole(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), ginContext.Param("user"), request.Role))
 		}
 	})
-	g.POST("/:id/invites", func(c *gin.Context) {
-		req := struct {
+	group.POST("/:id/invites", func(ginContext *gin.Context) {
+		request := struct {
 			MaxUses int `json:"max_uses"`
 			Hours   int `json:"expires_in_hours"`
 		}{100, 72}
-		if apperr.Bind(c, &req) {
-			invite, err := h.service.NewInvite(c.Request.Context(), identityapi.Session(c), c.Param("id"), req.MaxUses, req.Hours)
-			apperr.Write(c, invite, err)
+		if apperr.Bind(ginContext, &request) {
+			invite, err := handler.service.NewInvite(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), request.MaxUses, request.Hours)
+			apperr.Write(ginContext, invite, err)
 		}
 	})
-	g.DELETE("/:id/invites/:invite", func(c *gin.Context) {
-		apperr.Write(c, nil, h.service.RevokeInvite(c.Request.Context(), identityapi.Session(c), c.Param("id"), c.Param("invite")))
+	group.DELETE("/:id/invites/:invite", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.RevokeInvite(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), ginContext.Param("invite")))
 	})
 }

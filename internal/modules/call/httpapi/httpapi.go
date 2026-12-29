@@ -22,53 +22,53 @@ func New(service *call.Service, accounts *identity.Service) *Handler {
 	return &Handler{service, identityapi.Require(accounts, true)}
 }
 
-func (h *Handler) Register(r gin.IRouter) {
+func (handler *Handler) Register(router gin.IRouter) {
 	// The webhook proves itself with LiveKit's signature, not a session.
-	r.POST("/livekit/webhook", h.webhook)
+	router.POST("/livekit/webhook", handler.webhook)
 
-	g := r.Group("", h.auth)
-	g.POST("/conversations/:id/calls", func(c *gin.Context) {
-		var req struct {
+	group := router.Group("", handler.auth)
+	group.POST("/conversations/:id/calls", func(ginContext *gin.Context) {
+		var request struct {
 			Video bool `json:"video"`
 		}
-		if apperr.Bind(c, &req) {
-			started, err := h.service.Start(c.Request.Context(), identityapi.Session(c), c.Param("id"), req.Video)
-			apperr.Write(c, started, err)
+		if apperr.Bind(ginContext, &request) {
+			started, err := handler.service.Start(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"), request.Video)
+			apperr.Write(ginContext, started, err)
 		}
 	})
-	g.GET("/conversations/:id/calls/active", func(c *gin.Context) {
-		running, err := h.service.Active(c.Request.Context(), identityapi.Session(c).UserID, c.Param("id"))
-		apperr.Write(c, gin.H{"call": running}, err)
+	group.GET("/conversations/:id/calls/active", func(ginContext *gin.Context) {
+		running, err := handler.service.Active(ginContext.Request.Context(), identityapi.Session(ginContext).UserID, ginContext.Param("id"))
+		apperr.Write(ginContext, gin.H{"call": running}, err)
 	})
-	g.POST("/calls/:id/token", func(c *gin.Context) {
-		ticket, err := h.service.Join(c.Request.Context(), identityapi.Session(c), c.Param("id"))
-		apperr.Write(c, ticket, err)
+	group.POST("/calls/:id/token", func(ginContext *gin.Context) {
+		ticket, err := handler.service.Join(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id"))
+		apperr.Write(ginContext, ticket, err)
 	})
-	g.POST("/calls/:id/decline", func(c *gin.Context) {
-		apperr.Write(c, nil, h.service.Decline(c.Request.Context(), identityapi.Session(c), c.Param("id")))
+	group.POST("/calls/:id/decline", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.Decline(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id")))
 	})
-	g.POST("/calls/:id/end", func(c *gin.Context) {
-		apperr.Write(c, nil, h.service.End(c.Request.Context(), identityapi.Session(c), c.Param("id")))
+	group.POST("/calls/:id/end", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.End(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id")))
 	})
 }
 
-func (h *Handler) webhook(c *gin.Context) {
-	if h.service.Media == nil {
-		apperr.Write(c, nil, apperr.NotFound())
+func (handler *Handler) webhook(ginContext *gin.Context) {
+	if handler.service.Media == nil {
+		apperr.Write(ginContext, nil, apperr.NotFound())
 		return
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, apperr.MaxBody))
+	body, err := io.ReadAll(http.MaxBytesReader(ginContext.Writer, ginContext.Request.Body, apperr.MaxBody))
 	if err != nil {
-		apperr.Write(c, nil, apperr.Invalid("Unreadable body"))
+		apperr.Write(ginContext, nil, apperr.Invalid("Unreadable body"))
 		return
 	}
-	event, err := h.service.Media.Webhook(c.GetHeader("Authorization"), body)
+	event, err := handler.service.Media.Webhook(ginContext.GetHeader("Authorization"), body)
 	if err != nil {
-		apperr.Write(c, nil, apperr.Unauthorized())
+		apperr.Write(ginContext, nil, apperr.Unauthorized())
 		return
 	}
 	if event.Event == "participant_joined" {
-		err = h.service.Joined(c.Request.Context(), event.Room.Name, event.Participant.Identity)
+		err = handler.service.Joined(ginContext.Request.Context(), event.Room.Name, event.Participant.Identity)
 	}
-	apperr.Write(c, nil, err)
+	apperr.Write(ginContext, nil, err)
 }
