@@ -56,15 +56,19 @@ var patterns = []struct {
 }
 
 var messages = map[string]string{
-	"OK":                     "ठीक छ",
-	"Healthy":                "सेवा चालु छ",
-	"Calculation successful": "गणना सफल भयो",
-	"Conversion successful":  "मिति परिवर्तन सफल भयो",
-	"Calendar year":          "वर्षको पात्रो",
-	"Uploaded":               "अपलोड भयो",
-	"Page read":              "पृष्ठ पढियो",
-	"Approved":               "स्वीकृत भयो",
-	"Official values":        "आधिकारिक मान",
+	"locations":                 "स्थानहरू",
+	"something went wrong":      "केही बिग्रियो",
+	"place not found":           "स्थान भेटिएन",
+	"parent must be a place id": "parent मा स्थानको id हुनुपर्छ",
+	"OK":                        "ठीक छ",
+	"Healthy":                   "सेवा चालु छ",
+	"Calculation successful":    "गणना सफल भयो",
+	"Conversion successful":     "मिति परिवर्तन सफल भयो",
+	"Calendar year":             "वर्षको पात्रो",
+	"Uploaded":                  "अपलोड भयो",
+	"Page read":                 "पृष्ठ पढियो",
+	"Approved":                  "स्वीकृत भयो",
+	"Official values":           "आधिकारिक मान",
 
 	"Not found":          "भेटिएन",
 	"Route not found":    "यो ठेगाना छैन",

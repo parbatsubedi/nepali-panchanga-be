@@ -15,6 +15,8 @@ import (
 	"nepali-panchanga-be/internal/modules/identity"
 	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
 	keysapi "nepali-panchanga-be/internal/modules/keys/httpapi"
+	"nepali-panchanga-be/internal/modules/location"
+	locationapi "nepali-panchanga-be/internal/modules/location/httpapi"
 	pujaapi "nepali-panchanga-be/internal/modules/puja/httpapi"
 	"nepali-panchanga-be/internal/platform/config"
 	"nepali-panchanga-be/internal/platform/database"
@@ -22,8 +24,8 @@ import (
 	"nepali-panchanga-be/migrations"
 )
 
-// calling returns the account, messaging and call modules, and who may upload
-// the official panchanga; none of it without a database, so that the patro API
+// callingModules returns everything that needs the database (accounts, messaging,
+// calls, places) and who may upload the official panchanga; none of it without one, so that the patro API
 // still runs on its own.
 func callingModules(ctx context.Context, appConfig config.Config) ([]server.Module, gin.HandlerFunc, func(), error) {
 	if appConfig.DatabaseURL == "" {
@@ -48,6 +50,7 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		pujaapi.New(application.Pujas, application.Accounts),
 		callapi.New(application.Calls, application.Accounts),
 		application.Hub,
+		locationapi.New(location.NewService(connection)),
 	}, identityapi.Permit(application.Accounts, identity.PermissionUploadOfficial), application.Hub.Close, nil
 }
 
