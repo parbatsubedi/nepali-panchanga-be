@@ -26,6 +26,8 @@ type Config struct {
 	WebOrigins    []string
 	GoogleClients []string
 	Notify        notify.Config
+	// FirebaseCredentials is a service account key file; empty leaves push notifications off.
+	FirebaseCredentials string
 	// LiveKit is optional: without it the call endpoints answer 503.
 	LiveKitURL, LiveKitAPIURL, LiveKitKey, LiveKitSecret string
 }
@@ -60,6 +62,7 @@ func (c *Config) loadCalls() error {
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"), SMTPFrom: os.Getenv("SMTP_FROM"),
 		SMSURL: os.Getenv("SMS_URL"), SMSToken: os.Getenv("SMS_TOKEN"), SMSFrom: os.Getenv("SMS_FROM"),
 	}
+	c.FirebaseCredentials = os.Getenv("FIREBASE_CREDENTIALS_FILE")
 	c.LiveKitURL, c.LiveKitAPIURL = os.Getenv("LIVEKIT_URL"), os.Getenv("LIVEKIT_API_URL")
 	c.LiveKitKey, c.LiveKitSecret = os.Getenv("LIVEKIT_API_KEY"), os.Getenv("LIVEKIT_API_SECRET")
 	set := 0

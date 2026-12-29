@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	pushapi "nepali-panchanga-be/internal/modules/push/httpapi"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -133,7 +134,7 @@ func newWorld(t *testing.T) *world {
 	application := testWorld.application
 	apiServer := httptest.NewServer(server.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)),
 		identityapi.New(application.Accounts), keysapi.New(application.Keys, application.Accounts, application.Hub), chatapi.New(application.Chat, application.Accounts), contactsapi.New(application.Contacts, application.Accounts), groupapi.New(application.Groups, application.Accounts),
-		pujaapi.New(application.Pujas, application.Accounts), httpapi.New(application.Calls, application.Accounts), application.Hub))
+		pujaapi.New(application.Pujas, application.Accounts), pushapi.New(application.Push, application.Accounts), httpapi.New(application.Calls, application.Accounts), application.Hub))
 	t.Cleanup(apiServer.Close)
 	t.Cleanup(application.Hub.Close)
 	testWorld.baseURL = apiServer.URL + "/api"

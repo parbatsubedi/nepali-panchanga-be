@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"log/slog"
+	pushapi "nepali-panchanga-be/internal/modules/push/httpapi"
+	"nepali-panchanga-be/internal/platform/fcm"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -40,6 +42,13 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		return nil, nil, nil, err
 	}
 	application := calling.New(connection, appConfig)
+	if appConfig.FirebaseCredentials != "" {
+		sender, err := fcm.New(appConfig.FirebaseCredentials)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		application.Push.Sender = sender
+	}
 	go purge(ctx, application)
 	return []server.Module{
 		identityapi.New(application.Accounts),
@@ -50,6 +59,7 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		pujaapi.New(application.Pujas, application.Accounts),
 		callapi.New(application.Calls, application.Accounts),
 		application.Hub,
+		pushapi.New(application.Push, application.Accounts),
 		locationapi.New(location.NewService(connection)),
 	}, identityapi.Permit(application.Accounts, identity.PermissionUploadOfficial), application.Hub.Close, nil
 }
