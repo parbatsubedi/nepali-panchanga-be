@@ -60,3 +60,31 @@ Accounts, end-to-end encrypted messaging, pujas and audio/video calls: see
 - ΔT uses the Espenak-Meeus polynomials. It is a prediction for future years, and
   runs a few seconds high for the 2020s. Longitude tests use TT, so they exclude it.
 - UTC is treated as UT1 (under 0.9 s difference).
+
+## Secrets in `.env`
+
+Passwords and tokens in `.env` are encrypted (ML-KEM-768 with AES-256-GCM) and
+look like `NAME=enc:v1:...`. The key is `~/.config/nepali-panchanga/master.key`.
+Back it up: without it the values cannot be recovered.
+
+**Add or change one credential**
+
+1. In `.env`, write it in plain text: `SMTP_PASSWORD=the-new-value`
+2. Run `make encrypt`. Only plain values are encrypted; sealed ones are left alone.
+
+For a variable that is not one of the built-in secrets, name it:
+`make encrypt name=MY_API_TOKEN`. To be used by a container, it must also be
+listed under `environment:` in `docker-compose.yml`.
+
+**Read a value you forgot** (printed in your terminal only)
+
+```bash
+make show name=SMTP_PASSWORD   # one
+make show                      # all
+```
+
+**Start the server** with `make up`, `make tunnel` or `make run`. They decrypt for
+that run only. Plain `docker compose up` would pass the encrypted text through.
+
+Never put real values in `.env.example`: git tracks it.
+

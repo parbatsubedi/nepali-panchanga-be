@@ -47,4 +47,4 @@ show:
 
 # Encrypt the passwords and tokens in .env (ML-KEM-768 + AES-256-GCM).
 encrypt:
-	go run ./cmd/api secrets encrypt
+	go run ./cmd/api secrets encrypt $(name)
