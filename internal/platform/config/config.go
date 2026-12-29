@@ -75,8 +75,8 @@ func (c *Config) loadCalls() error {
 		return fmt.Errorf("set all of LIVEKIT_URL, LIVEKIT_API_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, or none")
 	}
 	// In production a code must really be delivered, never written to the log.
-	if c.Production() && c.DatabaseURL != "" && (c.Notify.SMTPAddr == "" || c.Notify.SMSURL == "") {
-		return fmt.Errorf("production needs SMTP_ADDR and SMS_URL")
+	if c.Production() && c.DatabaseURL != "" && (!c.Notify.MailReady() || c.Notify.SMSURL == "") {
+		return fmt.Errorf("production needs SMTP_ADDR (with SMTP_PASSWORD) and SMS_URL")
 	}
 	return nil
 }
