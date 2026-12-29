@@ -68,7 +68,7 @@ func newKey() ([]byte, error) {
 // values opened in its environment only (`secrets run -- docker compose up`).
 func secrets(arguments []string) error {
 	if len(arguments) == 0 {
-		return errors.New("usage: api secrets encrypt | api secrets run -- <command>")
+		return errors.New("usage: api secrets encrypt | api secrets show [NAME] | api secrets run -- <command>")
 	}
 	content, err := os.ReadFile(".env")
 	if err != nil {
@@ -94,6 +94,27 @@ func secrets(arguments []string) error {
 			return err
 		}
 		fmt.Println("Encrypted:", strings.Join(done, ", "))
+		return nil
+	case "show":
+		// Printed for the person at the terminal; never served or logged.
+		seed, err := readKey()
+		if err != nil {
+			return err
+		}
+		values, err := sealed.OpenFile(seed, string(content))
+		if err != nil {
+			return err
+		}
+		found := false
+		for _, pair := range values {
+			if len(arguments) < 2 || strings.HasPrefix(pair, arguments[1]+"=") {
+				fmt.Println(pair)
+				found = true
+			}
+		}
+		if !found {
+			return errors.New("no sealed value by that name")
+		}
 		return nil
 	case "run":
 		command := arguments[1:]
