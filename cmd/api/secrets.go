@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"nepali-panchanga-be/internal/platform/sealed"
@@ -68,7 +69,7 @@ func newKey() ([]byte, error) {
 // values opened in its environment only (`secrets run -- docker compose up`).
 func secrets(arguments []string) error {
 	if len(arguments) == 0 {
-		return errors.New("usage: api secrets encrypt | api secrets show [NAME] | api secrets run -- <command>")
+		return errors.New("usage: api secrets encrypt [NAME...] | api secrets show [NAME] | api secrets run -- <command>")
 	}
 	content, err := os.ReadFile(".env")
 	if err != nil {
@@ -83,7 +84,7 @@ func secrets(arguments []string) error {
 		if err != nil {
 			return err
 		}
-		updated, done, err := sealed.SealFile(seed, string(content), secretNames)
+		updated, done, err := sealed.SealFile(seed, string(content), append(slices.Clone(secretNames), arguments[1:]...))
 		if err != nil {
 			return err
 		}
