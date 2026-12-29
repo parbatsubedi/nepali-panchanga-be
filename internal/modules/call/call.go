@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"log/slog"
 	"net/http"
+	"slices"
 	"time"
 
 	"gorm.io/gorm"
@@ -204,10 +205,68 @@ func (callService *Service) Decline(ctx context.Context, caller identity.Session
 	if err != nil {
 		return err
 	}
+	conversation, err := allowed(database, call.ConversationID, caller.UserID)
+	if err != nil {
+		return err
+	}
+	// With only two people, a "no" is the end of the call.
+	if conversation.Kind == chat.KindDirect {
+		callService.EndAll(ctx, call.ConversationID)
+		return nil
+	}
+	callService.Chat.Broadcast(ctx, call.ConversationID, "call.declined", map[string]any{"call_id": callID, "user_id": caller.UserID})
+	return nil
+}
+
+// Leave records that this device hung up, which ends a chat or group call that
+// has fewer than two people left in it.
+func (callService *Service) Leave(ctx context.Context, caller identity.Session, callID string) error {
+	if err := callService.enabled(); err != nil {
+		return err
+	}
+	database := callService.Database.WithContext(ctx)
+	call, err := find(database, callID)
+	if err != nil {
+		return err
+	}
 	if _, err := allowed(database, call.ConversationID, caller.UserID); err != nil {
 		return err
 	}
-	callService.Chat.Broadcast(ctx, call.ConversationID, "call.declined", map[string]any{"call_id": callID, "user_id": caller.UserID})
+	present, err := callService.Media.Participants(ctx, callID)
+	if err != nil {
+		return err
+	}
+	return callService.settle(ctx, call, caller.DeviceID, present)
+}
+
+// Left does the same for a device that LiveKit lost without being told: a closed
+// tab or a dead network.
+func (callService *Service) Left(ctx context.Context, callID, deviceID string) error {
+	var call Call
+	query := callService.Database.WithContext(ctx).Raw("SELECT "+columns+" FROM calls WHERE id = ? AND status = 'active'", callID).Scan(&call)
+	if query.Error != nil || query.RowsAffected == 0 {
+		return query.Error
+	}
+	present, err := callService.Media.Participants(ctx, callID)
+	// A device that is connected again has not left.
+	if err != nil || slices.Contains(present, deviceID) {
+		return err
+	}
+	return callService.settle(ctx, call, deviceID, present)
+}
+
+// settle ends the call when the leaver leaves fewer than two behind. A puja goes
+// on: its host may well wait alone.
+func (callService *Service) settle(ctx context.Context, call Call, leaver string, present []string) error {
+	var kind string
+	err := callService.Database.WithContext(ctx).Raw("SELECT kind FROM conversations WHERE id = ?", call.ConversationID).Scan(&kind).Error
+	if err != nil || kind == chat.KindPuja {
+		return err
+	}
+	others := slices.DeleteFunc(present, func(device string) bool { return device == leaver })
+	if len(others) < 2 {
+		callService.EndAll(ctx, call.ConversationID)
+	}
 	return nil
 }
 

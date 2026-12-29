@@ -47,6 +47,9 @@ func (handler *Handler) Register(router gin.IRouter) {
 	group.POST("/calls/:id/decline", func(ginContext *gin.Context) {
 		apperr.Write(ginContext, nil, handler.service.Decline(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id")))
 	})
+	group.POST("/calls/:id/leave", func(ginContext *gin.Context) {
+		apperr.Write(ginContext, nil, handler.service.Leave(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id")))
+	})
 	group.POST("/calls/:id/end", func(ginContext *gin.Context) {
 		apperr.Write(ginContext, nil, handler.service.End(ginContext.Request.Context(), identityapi.Session(ginContext), ginContext.Param("id")))
 	})
@@ -67,8 +70,11 @@ func (handler *Handler) webhook(ginContext *gin.Context) {
 		apperr.Write(ginContext, nil, apperr.Unauthorized())
 		return
 	}
-	if event.Event == "participant_joined" {
+	switch event.Event {
+	case "participant_joined":
 		err = handler.service.Joined(ginContext.Request.Context(), event.Room.Name, event.Participant.Identity)
+	case "participant_left":
+		err = handler.service.Left(ginContext.Request.Context(), event.Room.Name, event.Participant.Identity)
 	}
 	apperr.Write(ginContext, nil, err)
 }

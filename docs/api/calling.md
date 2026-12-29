@@ -65,14 +65,17 @@ start a call and be on camera.
 | `POST /conversations/{id}/calls` `{video}` | Starts or returns the running call; in a puja, hosts only |
 | `GET /conversations/{id}/calls/active` | |
 | `POST /calls/{id}/token` | `{url, token, can_publish, epoch}` for the LiveKit SDK |
-| `POST /calls/{id}/decline`, `POST /calls/{id}/end` | |
+| `POST /calls/{id}/decline`, `POST /calls/{id}/leave`, `POST /calls/{id}/end` | call `leave` after hanging up: a chat or group call with fewer than two people left ends for all, as does a declined direct call. LiveKit's `participant_left` webhook covers lost connections |
 | `POST /livekit/webhook` | Called by LiveKit |
 
 ## WebSocket `GET /api/ws`
 First frame within 5 s: `{"type":"auth","data":{"token":"..."}}`.
-Client: `message.send` (body as above plus `conversation_id`), `inbox.ack`; replies are `result` or `error` with your `ref`.
+Client: `message.send` (body as above plus `conversation_id`), `inbox.ack`, `typing` (`conversation_id, active`; direct and
+group only, 40 a minute); replies are `result` or `error` with your `ref`.
 Server: `ready`, `message.new`, `roster.changed`, `contacts.changed`, `puja.changed`, `call.ringing`, `call.declined`, `call.ended`,
-`device.changed`, `prekeys.low`. On reconnect, read `/inbox`: pushes are not stored.
+`device.changed`, `prekeys.low`, `typing` (`conversation_id, user_id, active`; forget it after 5 seconds).
+On reconnect, read `/inbox`: pushes are not stored. Clients close the socket when nobody is looking (the app in the
+background, a web tab hidden for a minute), so a call rings only while one is open.
 
 ## Configuration
 `DATABASE_URL`; `LIVEKIT_URL`, `LIVEKIT_API_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`; `GOOGLE_CLIENT_IDS`;
