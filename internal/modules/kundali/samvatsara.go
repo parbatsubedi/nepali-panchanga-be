@@ -10,6 +10,15 @@ import (
 	"nepali-panchanga-be/internal/modules/panchanga"
 )
 
+// samvatsaraNames spells samvatsaras in English, in the same order.
+var samvatsaraNames = strings.Fields(
+	"Prabhava Vibhava Shukla Pramoda Prajapati Angira Shrimukha Bhava Yuva Dhata " +
+		"Ishvara Bahudhanya Pramathi Vikrama Vrisha Chitrabhanu Subhanu Tarana Parthiva Vyaya " +
+		"Sarvajit Sarvadhari Virodhi Vikriti Khara Nandana Vijaya Jaya Manmatha Durmukha " +
+		"Hemalambi Vilambi Vikari Sharvari Plava Shubhakrit Shobhakrit Krodhi Vishvavasu Parabhava " +
+		"Plavanga Kilaka Saumya Sadharana Virodhakrit Paridhavi Pramadi Ananda Rakshasa Nala " +
+		"Pingala Kalayukta Siddharthi Raudra Durmati Dundubhi Rudhirodgari Raktakshi Krodhana Kshaya")
+
 var samvatsaras = strings.Fields("प्रभव विभव शुक्ल प्रमोद प्रजापति अङ्गिरा श्रीमुख भाव युवा धाता ईश्वर बहुधान्य प्रमाथी " +
 	"विक्रम वृष चित्रभानु सुभानु तारण पार्थिव व्यय सर्वजित् सर्वधारी विरोधी विकृति खर नन्दन विजय जय मन्मथ दुर्मुख " +
 	"हेमलम्बी विलम्बी विकारी शार्वरी प्लव शुभकृत् शोभन क्रोधी विश्वावसु पराभव प्लवङ्ग कीलक सौम्य साधारण विरोधकृत् " +
@@ -34,5 +43,5 @@ func samvatsara(s *panchanga.Service, at time.Time, zone *time.Location) (elemen
 		m = prev
 	}
 	i := suryasiddhanta.Samvatsara(astronomy.JulianDay(time.Date(m.Start.Year(), time.April, 14, 0, 0, 0, 0, zone)))
-	return element.Name{ID: i + 1, NE: samvatsaras[i]}, nil
+	return element.Name{ID: i + 1, EN: samvatsaraNames[i], NE: samvatsaras[i]}, nil
 }
