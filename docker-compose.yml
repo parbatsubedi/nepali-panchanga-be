@@ -14,6 +14,8 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       LOG_FILE: /logs/api.log
+      DB_MAX_CONNS: ${DB_MAX_CONNS:-20}
+      WS_MAX_SOCKETS: ${WS_MAX_SOCKETS:-20000}
       SHUTDOWN_TIMEOUT: 10s
       DATABASE_URL: postgres://puja:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/puja?sslmode=disable
       LIVEKIT_URL: ${LIVEKIT_URL:-ws://127.0.0.1:7880}
@@ -54,6 +56,10 @@ services:
       POSTGRES_USER: puja
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       POSTGRES_DB: puja
+    # End runaway queries, forgotten transactions and connections whose other side has gone.
+    command: >
+      postgres -c statement_timeout=30s -c idle_in_transaction_session_timeout=30s
+      -c tcp_keepalives_idle=60 -c tcp_keepalives_interval=10 -c tcp_keepalives_count=3
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

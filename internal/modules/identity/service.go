@@ -425,6 +425,11 @@ func (identityService *Service) Reset(ctx context.Context, credential Credential
 	return result, nil
 }
 
+// Purge deletes sessions that have run out; only signing out removes them otherwise.
+func (identityService *Service) Purge(ctx context.Context) error {
+	return identityService.Database.WithContext(ctx).Exec("DELETE FROM sessions WHERE expires_at < now()").Error
+}
+
 // Session resolves a bearer token on every request, so revocation is immediate.
 func (identityService *Service) Session(ctx context.Context, token string) (Session, error) {
 	var session Session
