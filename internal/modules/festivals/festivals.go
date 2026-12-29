@@ -23,6 +23,9 @@ type Festival struct {
 }
 
 // Festival dates are national, so they are always reckoned at Kathmandu.
+// Location is the place whose sky decides festival dates.
+func Location() panchanga.Location { return kathmandu }
+
 var kathmandu = panchanga.Location{
 	Latitude: 27.7172, Longitude: 85.3240, Zone: time.FixedZone("NPT", 5*3600+45*60),
 }

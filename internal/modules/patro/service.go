@@ -173,6 +173,9 @@ type DatedFestival struct {
 	Date string `json:"date"`
 	AD   string `json:"ad"`
 	festivals.Festival
+	// Vara and Tithi are those of the day in Kathmandu, as the festival rules use.
+	Vara  panchanga.Name    `json:"vara"`
+	Tithi panchanga.Element `json:"tithi"`
 }
 
 // Year returns the month layout and the festivals of a BS year.
@@ -197,8 +200,15 @@ func (s *Service) Year(ctx context.Context, bsYear int) (Year, error) {
 		if err != nil {
 			return Year{}, err
 		}
+		if len(list) == 0 {
+			continue
+		}
+		sky, err := s.panchanga.Day(ctx, ad, festivals.Location())
+		if err != nil {
+			return Year{}, err
+		}
 		for _, f := range list {
-			out.Festivals = append(out.Festivals, DatedFestival{bs.String(), ad.Format(time.DateOnly), f})
+			out.Festivals = append(out.Festivals, DatedFestival{bs.String(), ad.Format(time.DateOnly), f, sky.Vara, sky.Elements.Tithi[0]})
 		}
 	}
 	for m := 1; m <= 12; m++ {
