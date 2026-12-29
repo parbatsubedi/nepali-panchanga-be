@@ -30,6 +30,10 @@ var ErrUnregistered = errors.New("fcm: token is no longer registered")
 type Message struct {
 	Token, Title, Body string
 	Data               map[string]string
+	// DataOnly hands the message to the app instead of showing a notification,
+	// so that a closed app can ring. Such a message is stale after Expires.
+	DataOnly bool
+	Expires  time.Duration
 }
 
 type Client struct {
@@ -76,12 +80,15 @@ func (client *Client) Send(ctx context.Context, message Message) error {
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(map[string]any{"message": map[string]any{
-		"token":        message.Token,
-		"notification": map[string]string{"title": message.Title, "body": message.Body},
-		"data":         message.Data,
-		"android":      map[string]any{"priority": "HIGH"},
-	}})
+	android := map[string]any{"priority": "HIGH"}
+	if message.Expires > 0 {
+		android["ttl"] = fmt.Sprintf("%ds", int(message.Expires.Seconds()))
+	}
+	content := map[string]any{"token": message.Token, "data": message.Data, "android": android}
+	if !message.DataOnly {
+		content["notification"] = map[string]string{"title": message.Title, "body": message.Body}
+	}
+	body, err := json.Marshal(map[string]any{"message": content})
 	if err != nil {
 		return err
 	}

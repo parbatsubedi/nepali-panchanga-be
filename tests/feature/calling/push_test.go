@@ -69,16 +69,21 @@ func TestPushNotifications(t *testing.T) {
 	}
 	// The caller's own phone does not ring.
 	testWorld.do(ram.token, "POST", "/conversations/"+direct.ID+"/calls", gin.H{"video": false}, 200, &started)
-	if message := phones.next(t, 2); message.Token != "sita-phone" || message.Data["conversation_id"] != direct.ID {
+	if message := phones.next(t, 2); message.Token != "sita-phone" || message.Data["conversation_id"] != direct.ID ||
+		!message.DataOnly || message.Data["call_id"] != started.ID || message.Expires == 0 {
 		t.Fatalf("call: %+v", message)
 	}
+	// Hanging up stops the ringing on both phones.
 	testWorld.do(ram.token, "POST", "/calls/"+started.ID+"/end", nil, 200, nil)
+	if message := phones.next(t, 4); message.Data["event"] != "call.ended" || message.Data["call_id"] != started.ID {
+		t.Fatalf("ended: %+v", message)
+	}
 
 	// A token Firebase has dropped is forgotten; a signed-out phone is never told.
 	testWorld.do(sita.token, "DELETE", "/push/token", nil, 200, nil)
 	testWorld.do(ram.token, "PUT", "/push/token", gin.H{"token": "dead"}, 200, nil)
 	testWorld.do(sita.token, "POST", "/conversations/"+direct.ID+"/calls", gin.H{"video": true}, 200, nil)
-	phones.next(t, 3)
+	phones.next(t, 5)
 	var left int64
 	for deadline := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 		testWorld.application.Push.Database.Raw("SELECT count(*) FROM push_tokens").Scan(&left)
