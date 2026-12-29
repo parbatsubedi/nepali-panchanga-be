@@ -38,6 +38,7 @@ Errors to handle: `DEVICE_LIST_MISMATCH` (`details.missing`, `details.extra`), `
 ## Contacts and groups
 | Method and path | Body | Notes |
 |---|---|---|
+| `PUT /push/token` | `token` from Firebase | notifications for this device: "new message", "incoming call", "new contact request", never content. `DELETE` stops them |
 | `GET /users?q=` | 3 to 60 letters of a username or name | up to 20, with `full_name`, `initials` and contact `status` (empty for a stranger); 30 a minute |
 | `POST /contacts` | `username` | Sends a request; accepts if they had asked you |
 | `GET /contacts` | | `status`: `accepted`, `incoming`, `outgoing` |
@@ -92,3 +93,9 @@ Production: refuses disposable domains and domains without mail servers, and wil
 ## Not built yet
 Push notifications (needed to ring a closed app), attachments, signed membership changes,
 more than one API instance.
+
+## Push notifications
+Off until configured. In the Firebase console make a service account key, save it
+as `secrets/firebase.json` (gitignored), set
+`FIREBASE_CREDENTIALS_FILE=/secrets/firebase.json` in `.env`, then
+`docker compose up -d --build`. Notifications say only that something arrived.

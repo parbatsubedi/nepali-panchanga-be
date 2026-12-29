@@ -50,6 +50,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Public key directory and prekeys | `internal/modules/keys` | C |
 | Conversations, encrypted message relay, blocks | `internal/modules/chat` | C |
 | Contacts by username; user groups | `internal/modules/{contacts,group}` | C |
+| Push notifications (content-free, Firebase) | `internal/modules/push`, `internal/platform/fcm` | C |
 | Pujas, roles, invites | `internal/modules/puja` | C |
 | Audio/video calls (LiveKit) | `internal/modules/call`, `internal/platform/livekit` | C |
 | WebSocket `/api/ws` | `internal/modules/realtime` | C |

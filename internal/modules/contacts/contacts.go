@@ -78,6 +78,9 @@ func (contactService *Service) Request(ctx context.Context, caller identity.Sess
 	if err == nil {
 		contact.Initials = identity.Initials(contact.FullName, contact.Username)
 		contactService.notify(ctx, contact.UserID)
+		if contact.Status == StatusOutgoing {
+			contactService.tell(ctx, contact.UserID, "contacts.requested")
+		}
 	}
 	return contact, err
 }
@@ -108,10 +111,14 @@ func (contactService *Service) Remove(ctx context.Context, caller identity.Sessi
 }
 
 func (contactService *Service) notify(ctx context.Context, userID string) {
+	contactService.tell(ctx, userID, "contacts.changed")
+}
+
+func (contactService *Service) tell(ctx context.Context, userID, event string) {
 	var deviceIDs []string
 	err := contactService.Database.WithContext(ctx).Raw("SELECT id FROM devices WHERE user_id = ? AND status = 'active'", userID).Scan(&deviceIDs).Error
 	if err == nil {
-		contactService.Events.Notify(deviceIDs, "contacts.changed", nil)
+		contactService.Events.Notify(deviceIDs, event, nil)
 	}
 }
 
