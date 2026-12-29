@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strconv"
 	"strings"
 	"time"
 
@@ -68,7 +69,7 @@ func (pushService *Service) Notify(deviceIDs []string, event string, data any) {
 		return
 	}
 	switch event {
-	case "message.new", "call.ringing", "contacts.requested":
+	case "message.new", "call.ringing", "call.ended", "contacts.requested":
 	default:
 		return
 	}
@@ -84,6 +85,9 @@ func (pushService *Service) Notify(deviceIDs []string, event string, data any) {
 	}()
 }
 
+// ringFor is how long an unanswered call is worth ringing for.
+const ringFor = 45 * time.Second
+
 var words = map[string]map[string]string{
 	"en": {"title": "Nepali Panchanga", "message.new": "New message", "call.ringing": "Incoming call", "contacts.requested": "New contact request"},
 	"ne": {"title": "नेपाली पञ्चाङ्ग", "message.new": "नयाँ सन्देश", "call.ringing": "कल आउँदै छ", "contacts.requested": "नयाँ सम्पर्क अनुरोध"},
@@ -92,11 +96,13 @@ var words = map[string]map[string]string{
 func (pushService *Service) send(ctx context.Context, deviceIDs []string, event string, data any) error {
 	database := pushService.Database.WithContext(ctx)
 	// Whoever wrote or rang is not told about it on their own other devices.
-	actor, conversationID := "", ""
+	actor, conversationID, callID, video := "", "", "", false
 	switch value := data.(type) {
 	case call.Call:
-		actor, conversationID = value.StartedBy, value.ConversationID
+		actor, conversationID, callID, video = value.StartedBy, value.ConversationID, value.ID, value.Video
 	case map[string]any:
+		callID, _ = value["call_id"].(string)
+		conversationID, _ = value["conversation_id"].(string)
 		var message struct{ SenderUserID, ConversationID, Kind string }
 		if id, ok := value["message_id"].(string); ok {
 			if err := database.Raw("SELECT sender_user_id, conversation_id, kind FROM messages WHERE id = ?", id).Scan(&message).Error; err != nil {
@@ -123,8 +129,15 @@ func (pushService *Service) send(ctx context.Context, deviceIDs []string, event 
 		if text == nil {
 			text = words["ne"]
 		}
-		err := pushService.Sender.Send(ctx, fcm.Message{Token: target.Token, Title: text["title"], Body: text[event],
-			Data: map[string]string{"event": event, "conversation_id": conversationID}})
+		message := fcm.Message{Token: target.Token, Title: text["title"], Body: text[event],
+			Data: map[string]string{"event": event, "conversation_id": conversationID}}
+		// A call rings on the app's own screen, and stops when it is over.
+		if event == "call.ringing" || event == "call.ended" {
+			message.DataOnly, message.Expires = true, ringFor
+			message.Data["call_id"], message.Data["video"] = callID, strconv.FormatBool(video)
+			message.Data["title"], message.Data["body"] = message.Title, message.Body
+		}
+		err := pushService.Sender.Send(ctx, message)
 		if errors.Is(err, fcm.ErrUnregistered) {
 			err = pushService.Forget(ctx, target.DeviceID)
 		}
