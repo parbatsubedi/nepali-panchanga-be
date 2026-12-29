@@ -1,8 +1,8 @@
 # Opens the encrypted values of .env for the one command it starts.
 SEALED = go run ./cmd/api secrets run --
 
-run:
-	$(SEALED) go run ./cmd/api
+run: storage
+	LOG_FILE=storage/logs/api.log $(SEALED) go run ./cmd/api
 
 build:
 	go build -o bin/api ./cmd/api
@@ -14,10 +14,10 @@ lint:
 	go vet ./...
 	test -z "$$(gofmt -l .)"
 
-tunnel:
+tunnel: storage
 	$(SEALED) docker compose --profile tunnel up -d --build --wait
 
-up:
+up: storage
 	$(SEALED) docker compose up -d --build --wait
 
 down:
@@ -41,13 +41,6 @@ test-db:
 
 .PHONY: test-db
 
-# The kept logs; `make errors` shows only warnings and failed requests.
-history:
-	@docker compose exec -T api sh -c 'cat /data/logs/api.log.1 /data/logs/api.log 2>/dev/null'
-
-errors:
-	@$(MAKE) --no-print-directory history | grep -E '"level":"(WARN|ERROR)"|"error_code"' || true
-
 # Read a sealed value in your terminal: make show name=SMTP_PASSWORD (or all).
 show:
 	@go run ./cmd/api secrets show $(name)
@@ -55,3 +48,9 @@ show:
 # Encrypt the passwords and tokens in .env (ML-KEM-768 + AES-256-GCM).
 encrypt:
 	go run ./cmd/api secrets encrypt $(name)
+
+# Where the logs are written. setgid keeps the files in your group, so you can read them.
+storage:
+	@mkdir -p storage/logs && chmod 2770 storage/logs
+
+.PHONY: storage

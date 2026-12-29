@@ -19,7 +19,7 @@ type File struct {
 
 // OpenFile appends to path, creating its directory.
 func OpenFile(path string, maxBytes int64) (*File, error) {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return nil, err
 	}
 	log := &File{path: path, maxBytes: maxBytes}
@@ -27,7 +27,7 @@ func OpenFile(path string, maxBytes int64) (*File, error) {
 }
 
 func (log *File) open() error {
-	file, err := os.OpenFile(log.path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+	file, err := os.OpenFile(log.path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o640)
 	if err != nil {
 		return err
 	}

@@ -95,10 +95,7 @@ One JSON line per event. A request's line has `request_id` (also sent back as th
 `error_code` and, for unexpected errors, `error`. Request bodies and query strings
 are not logged. In development, unsent email and SMS codes are.
 
-```bash
-make logs       # follow
-make history    # everything kept, across restarts and rebuilds (up to 20 MB)
-make errors     # only warnings and failed requests
-make history | grep THE_REQUEST_ID
-```
+They are also saved in `storage/logs/api.log`, which you can open in any editor.
+At 10 MB it becomes `api.log.1` and a new one starts. Start with `make up`,
+`make tunnel` or `make run`: they create the folder with the right permissions.
 
