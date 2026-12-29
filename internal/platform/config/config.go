@@ -16,6 +16,7 @@ type Config struct {
 	Addr            string
 	Environment     string
 	LogLevel        slog.Level
+	LogFile         string // also write logs here; empty for stdout only
 	ShutdownTimeout time.Duration
 	// DataDir keeps the uploaded panchanga.
 	DataDir string
@@ -42,6 +43,7 @@ func Load() (Config, error) {
 		Environment: env("APP_ENV", "development"),
 		DataDir:     env("DATA_DIR", "data"),
 	}
+	c.LogFile = os.Getenv("LOG_FILE")
 	if err := c.LogLevel.UnmarshalText([]byte(env("LOG_LEVEL", "info"))); err != nil {
 		return Config{}, fmt.Errorf("LOG_LEVEL: %w", err)
 	}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"nepali-panchanga-be/internal/platform/apperr"
 	"nepali-panchanga-be/internal/platform/response"
 )
 
@@ -43,12 +44,18 @@ func AccessLog(log *slog.Logger) gin.HandlerFunc {
 		if c.Writer.Status() >= http.StatusInternalServerError {
 			level = slog.LevelError
 		}
-		log.Log(c.Request.Context(), level, "request",
-			"request_id", c.GetString(requestIDKey),
+		fields := []any{"request_id", c.GetString(requestIDKey),
 			"method", c.Request.Method,
 			"route", c.FullPath(),
 			"status", c.Writer.Status(),
-			"duration_ms", time.Since(start).Milliseconds())
+			"duration_ms", time.Since(start).Milliseconds()}
+		if code := c.GetString(apperr.CodeKey); code != "" {
+			fields = append(fields, "error_code", code)
+		}
+		if len(c.Errors) > 0 {
+			fields = append(fields, "error", c.Errors.Last().Error())
+		}
+		log.Log(c.Request.Context(), level, "request", fields...)
 	}
 }
 

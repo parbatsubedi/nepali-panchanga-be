@@ -41,6 +41,13 @@ test-db:
 
 .PHONY: test-db
 
+# The kept logs; `make errors` shows only warnings and failed requests.
+history:
+	@docker compose exec -T api sh -c 'cat /data/logs/api.log.1 /data/logs/api.log 2>/dev/null'
+
+errors:
+	@$(MAKE) --no-print-directory history | grep -E '"level":"(WARN|ERROR)"|"error_code"' || true
+
 # Read a sealed value in your terminal: make show name=SMTP_PASSWORD (or all).
 show:
 	@go run ./cmd/api secrets show $(name)
