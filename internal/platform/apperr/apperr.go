@@ -14,6 +14,9 @@ import (
 // MaxBody bounds every JSON request of the calling and messaging API.
 const MaxBody = 1 << 20
 
+// CodeKey is where a refused request's code is left for the access log.
+const CodeKey = "error_code"
+
 type Error struct {
 	Status  int
 	Code    string
@@ -56,7 +59,13 @@ func Write(ginContext *gin.Context, data any, err error) {
 		response.OK(ginContext, http.StatusOK, "OK", data, nil)
 		return
 	}
-	appError := Public(err)
+	// The access log writes the code, and the cause of an unexpected error, on the request's own line.
+	var appError *Error
+	if !errors.As(err, &appError) {
+		_ = ginContext.Error(err)
+		appError = New(http.StatusInternalServerError, "INTERNAL", "Internal error")
+	}
+	ginContext.Set(CodeKey, appError.Code)
 	details := appError.Details
 	if details == nil {
 		details = map[string]any{}

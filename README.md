@@ -88,3 +88,17 @@ that run only. Plain `docker compose up` would pass the encrypted text through.
 
 Never put real values in `.env.example`: git tracks it.
 
+## Logs
+
+One JSON line per event. A request's line has `request_id` (also sent back as the
+`X-Request-ID` header), `route`, `status`, `duration_ms`, and when it fails
+`error_code` and, for unexpected errors, `error`. Request bodies and query strings
+are not logged. In development, unsent email and SMS codes are.
+
+```bash
+make logs       # follow
+make history    # everything kept, across restarts and rebuilds (up to 20 MB)
+make errors     # only warnings and failed requests
+make history | grep THE_REQUEST_ID
+```
+

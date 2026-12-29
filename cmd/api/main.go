@@ -5,6 +5,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -76,8 +77,21 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	log := logger.New(os.Stdout, cfg.LogLevel, cfg.Environment)
+	var output io.Writer = os.Stdout
+	var logFileError error
+	// Kept in a file too, which outlives the container. Logging goes on without it.
+	if cfg.LogFile != "" {
+		var file *logger.File
+		if file, logFileError = logger.OpenFile(cfg.LogFile, 10<<20); logFileError == nil {
+			defer file.Close()
+			output = io.MultiWriter(os.Stdout, file)
+		}
+	}
+	log := logger.New(output, cfg.LogLevel, cfg.Environment)
 	slog.SetDefault(log)
+	if logFileError != nil {
+		slog.Warn("log file is off", "path", cfg.LogFile, "error", logFileError)
+	}
 	gin.SetMode(gin.ReleaseMode)
 
 	ephemeris, err := meeus.New()
