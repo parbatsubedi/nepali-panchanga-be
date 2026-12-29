@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"log/slog"
 	pushapi "nepali-panchanga-be/internal/modules/push/httpapi"
 	"nepali-panchanga-be/internal/platform/fcm"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -42,7 +45,10 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		return nil, nil, nil, err
 	}
 	application := calling.New(connection, appConfig)
-	if appConfig.FirebaseCredentials != "" {
+	// A named file that is not there leaves notifications off rather than failing.
+	if _, missing := os.Stat(appConfig.FirebaseCredentials); appConfig.FirebaseCredentials != "" && errors.Is(missing, fs.ErrNotExist) {
+		slog.Warn("push notifications are off: no credentials file")
+	} else if appConfig.FirebaseCredentials != "" {
 		sender, err := fcm.New(appConfig.FirebaseCredentials)
 		if err != nil {
 			return nil, nil, nil, err

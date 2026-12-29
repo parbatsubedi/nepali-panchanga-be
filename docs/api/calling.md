@@ -95,7 +95,7 @@ Push notifications (needed to ring a closed app), attachments, signed membership
 more than one API instance.
 
 ## Push notifications
-Off until configured. In the Firebase console make a service account key, save it
-as `secrets/firebase.json` (gitignored), set
-`FIREBASE_CREDENTIALS_FILE=/secrets/firebase.json` in `.env`, then
-`docker compose up -d --build`. Notifications say only that something arrived.
+In the Firebase console make a service account key and save it as
+`secrets/firebase.json` (gitignored, mode 640), then `docker compose up -d --build`.
+Without the file they are off. If your group id is not 1000, set `SECRETS_GID`.
+Notifications say only that something arrived.
