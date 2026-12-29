@@ -59,6 +59,25 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # A web view of the database, on this computer only: http://127.0.0.1:5051
+  # Sign in with PGADMIN_EMAIL and PGADMIN_PASSWORD; the database asks for POSTGRES_PASSWORD.
+  pgadmin:
+    image: dpage/pgadmin4:9
+    ports:
+      - "127.0.0.1:${PGADMIN_PORT:-5051}:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?set it in .env}
+    configs:
+      - source: pgadmin_servers
+        target: /pgadmin4/servers.json
+    volumes:
+      - pgadmin:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   livekit:
     image: livekit/livekit-server:v1.14.1
     # Local only. For real phones use a public address, TLS and TURN: see docs/security/e2ee.md.
@@ -83,6 +102,13 @@ services:
             - http://api:8080/api/livekit/webhook
     restart: unless-stopped
 
+configs:
+  pgadmin_servers:
+    content: |
+      {"Servers": {"1": {"Name": "Nepali Panchanga", "Group": "Servers", "Host": "postgres",
+        "Port": 5432, "MaintenanceDB": "puja", "Username": "puja", "SSLMode": "disable"}}}
+
 volumes:
   data:
   pgdata:
+  pgadmin:
