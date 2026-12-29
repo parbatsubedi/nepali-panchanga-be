@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NepaliPanchanga API
-  version: 0.10.0
+  version: 0.11.0
   description: >
     Send "Accept-Language: ne" for Nepali: every `name` and `month_name` then takes the value of its `_ne`
     field (which stays), and `message` and upload-problem `reason` are in Nepali. Without the header, or
@@ -203,6 +203,7 @@ paths:
         - { name: year, in: query, required: true, schema: { type: integer, minimum: 1975, maximum: 2100 } }
       responses:
         "200": { description: "data: status, source, days, shaka_samvat, months, festivals (with date and ad), calendar_rule_version" }
+        # each entry of data.festivals also has vara and tithi (Kathmandu, at sunrise)
 components:
   parameters:
     method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set, degrees and tithi start and end times are always drik" }

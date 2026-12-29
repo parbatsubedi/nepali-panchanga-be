@@ -95,4 +95,9 @@ func TestYear(t *testing.T) {
 	if days != y.Days || y.Status != "provisional" || y.Rule == "" || len(y.Festivals) == 0 {
 		t.Errorf("year 2083: %d of %d days, status %s, %d festivals", days, y.Days, y.Status, len(y.Festivals))
 	}
+	for _, f := range y.Festivals {
+		if f.Vara.EN == "" || f.Tithi.EN == "" || f.Tithi.Paksha == nil {
+			t.Fatalf("%s on %s has no weekday or tithi: %+v", f.ID, f.Date, f)
+		}
+	}
 }
