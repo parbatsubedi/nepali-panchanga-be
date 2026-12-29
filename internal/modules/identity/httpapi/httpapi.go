@@ -47,6 +47,7 @@ func Require(service *identity.Service, active bool) gin.HandlerFunc {
 
 func (handler *Handler) Register(router gin.IRouter) {
 	auth := router.Group("/auth", apperr.NewLimiter(20, time.Minute).PerIP())
+	auth.POST("/username", handler.suggestUsername)
 	auth.POST("/phone/start", handler.startPhone)
 	auth.POST("/phone/register", handler.registerPhone)
 	auth.POST("/google/register", handler.registerGoogle)
@@ -65,12 +66,26 @@ func (handler *Handler) Register(router gin.IRouter) {
 		account, err := handler.service.Account(ginContext.Request.Context(), Session(ginContext).UserID)
 		apperr.Write(ginContext, account, err)
 	})
+	router.PUT("/me", Require(handler.service, true), func(ginContext *gin.Context) {
+		var request identity.Name
+		if apperr.Bind(ginContext, &request) {
+			apperr.Write(ginContext, nil, handler.service.Rename(ginContext.Request.Context(), Session(ginContext).UserID, request))
+		}
+	})
 	handler.registerRoles(router)
 	devices := router.Group("/devices", Require(handler.service, true))
 	devices.POST("/:id/approve", handler.approve)
 	devices.DELETE("/:id", func(ginContext *gin.Context) {
 		apperr.Write(ginContext, nil, handler.service.Revoke(ginContext.Request.Context(), Session(ginContext), ginContext.Param("id")))
 	})
+}
+
+func (handler *Handler) suggestUsername(ginContext *gin.Context) {
+	var request identity.Name
+	if apperr.Bind(ginContext, &request) {
+		username, err := handler.service.SuggestUsername(ginContext.Request.Context(), request)
+		apperr.Write(ginContext, gin.H{"username": username}, err)
+	}
 }
 
 func (handler *Handler) startPhone(ginContext *gin.Context) {
