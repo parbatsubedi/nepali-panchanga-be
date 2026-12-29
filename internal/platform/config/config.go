@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,8 @@ type Config struct {
 
 	// DatabaseURL, when set, turns on accounts, messaging, pujas and calls.
 	DatabaseURL    string
+	DBMaxConns     int // open connections to PostgreSQL from this process
+	WSMaxSockets   int // open WebSockets; more are refused
 	TrustedProxies []string
 	// WebOrigins are the hosts of web pages that may open the WebSocket.
 	WebOrigins    []string
@@ -57,6 +60,17 @@ func Load() (Config, error) {
 
 func (c *Config) loadCalls() error {
 	c.DatabaseURL = os.Getenv("DATABASE_URL")
+	for _, limit := range []struct {
+		name  string
+		into  *int
+		value string
+	}{{"DB_MAX_CONNS", &c.DBMaxConns, env("DB_MAX_CONNS", "20")}, {"WS_MAX_SOCKETS", &c.WSMaxSockets, env("WS_MAX_SOCKETS", "20000")}} {
+		number, err := strconv.Atoi(limit.value)
+		if err != nil || number < 1 {
+			return fmt.Errorf("%s must be a positive number", limit.name)
+		}
+		*limit.into = number
+	}
 	c.TrustedProxies = list("TRUSTED_PROXIES")
 	c.WebOrigins = list("WS_ALLOWED_ORIGINS")
 	c.GoogleClients = list("GOOGLE_CLIENT_IDS")

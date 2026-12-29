@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"regexp"
+	"runtime"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -74,11 +75,21 @@ func (newDevice NewDevice) signedBy(identityKey []byte, username string) bool {
 	return Verify(identityKey, SignedBytes("device", []byte(username), newDevice.SigningKey, newDevice.DHKey), newDevice.IdentitySignature)
 }
 
+// Each hash takes 19 MiB, so only a few run at a time and the rest wait their
+// turn: a rush of sign-ins must not exhaust the memory.
+var hashing = make(chan struct{}, max(2, runtime.NumCPU()))
+
+func argon(password string, salt []byte) []byte {
+	hashing <- struct{}{}
+	defer func() { <-hashing }()
+	return argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+}
+
 // Argon2id with the OWASP minimum parameters.
 func hashPassword(password string) string {
 	salt := make([]byte, 16)
 	rand.Read(salt)
-	key := argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)
+	key := argon(password, salt)
 	return base64.RawStdEncoding.EncodeToString(salt) + "$" + base64.RawStdEncoding.EncodeToString(key)
 }
 
@@ -92,7 +103,7 @@ func passwordMatches(stored, password string) bool {
 	if errSalt != nil || errKey != nil {
 		return false
 	}
-	return subtle.ConstantTimeCompare(key, argon2.IDKey([]byte(password), salt, 2, 19*1024, 1, 32)) == 1
+	return subtle.ConstantTimeCompare(key, argon(password, salt)) == 1
 }
 
 func checkPassword(password string) error {

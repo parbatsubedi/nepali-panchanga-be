@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -16,6 +17,7 @@ import (
 	"nepali-panchanga-be/internal/modules/chat"
 	"nepali-panchanga-be/internal/modules/identity"
 	"nepali-panchanga-be/internal/platform/apperr"
+	"nepali-panchanga-be/internal/platform/response"
 )
 
 const (
@@ -23,6 +25,9 @@ const (
 	pingEvery  = 30 * time.Second
 	writeLimit = 10 * time.Second
 	frameLimit = apperr.MaxBody
+	// recheckEvery pings, the session is looked up again, for expiry. Signing
+	// out or removing a device disconnects at once, without waiting for this.
+	recheckEvery = 10
 )
 
 type frame struct {
@@ -43,6 +48,9 @@ type Hub struct {
 	Chat     *chat.Service
 	// AllowedOrigins are web hosts, besides the API's own, that may connect.
 	AllowedOrigins []string
+	// MaxSockets caps open sockets, signed in or not; 0 is no cap.
+	MaxSockets int
+	open       atomic.Int64
 
 	mutex   sync.Mutex
 	devices map[string]*connection
@@ -115,6 +123,12 @@ func (hub *Hub) Register(router gin.IRouter) { router.GET("/ws", hub.serve) }
 // serve expects {"type":"auth","data":{"token":...}} first, so that no token is
 // ever in a URL or a log. Accept refuses a browser from another origin.
 func (hub *Hub) serve(ginContext *gin.Context) {
+	// Refusing is better than running out of memory for everyone already connected.
+	defer hub.open.Add(-1)
+	if open := hub.open.Add(1); hub.MaxSockets > 0 && open > int64(hub.MaxSockets) {
+		response.Fail(ginContext, http.StatusServiceUnavailable, "BUSY", "Too many connections, try again shortly")
+		return
+	}
 	socket, err := websocket.Accept(ginContext.Writer, ginContext.Request, &websocket.AcceptOptions{OriginPatterns: hub.AllowedOrigins})
 	if err != nil {
 		return
@@ -153,7 +167,7 @@ func (hub *Hub) write(ctx context.Context, socket *websocket.Conn, socketClient 
 	defer socketClient.close()
 	ticker := time.NewTicker(pingEvery)
 	defer ticker.Stop()
-	for {
+	for beats := 1; ; {
 		var err error
 		select {
 		case <-ctx.Done():
@@ -165,7 +179,11 @@ func (hub *Hub) write(ctx context.Context, socket *websocket.Conn, socketClient 
 		case <-ticker.C:
 			// The session may have been signed out since the socket opened.
 			pingCtx, cancel := context.WithTimeout(ctx, writeLimit)
-			if _, err = hub.Accounts.Session(pingCtx, token); err == nil {
+			if beats%recheckEvery == 0 {
+				_, err = hub.Accounts.Session(pingCtx, token)
+			}
+			beats++
+			if err == nil {
 				err = socket.Ping(pingCtx)
 			}
 			cancel()

@@ -66,6 +66,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Test: `make test` (skips database tests) · `make test-db` (throwaway Postgres in Docker)
 - Lint: `make lint`
 - Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit, pgAdmin on 5051; secrets in `.env`, see `.env.example`)
+- Capacity limits and scaling ladder: `docs/project/scaling.md` (`DB_MAX_CONNS`, `WS_MAX_SOCKETS`)
 - API docs: `docs/api/` (OpenAPI, Postman, `inbox-flow.md`); test keys for Postman: `cmd/devkeys`
 - Secrets in `.env` are sealed: `make encrypt`; read one with `make show name=X`; start with `make up|tunnel|run`, not bare compose (`internal/platform/sealed`, `cmd/api/secrets.go`; key in `~/.config/nepali-panchanga/`)
 - Logs: JSON, one line per request with error code and cause; saved to `storage/logs/api.log`

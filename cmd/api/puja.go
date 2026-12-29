@@ -41,6 +41,11 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	pool, err := connection.DB()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	pool.SetMaxOpenConns(appConfig.DBMaxConns)
 	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
 		return nil, nil, nil, err
 	}
@@ -76,6 +81,9 @@ func purge(ctx context.Context, application *calling.App) {
 	for {
 		if err := application.Chat.Purge(ctx); err != nil && ctx.Err() == nil {
 			slog.Error("purge messages", "error", err)
+		}
+		if err := application.Accounts.Purge(ctx); err != nil && ctx.Err() == nil {
+			slog.Error("purge sessions", "error", err)
 		}
 		select {
 		case <-ctx.Done():

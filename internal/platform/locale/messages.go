@@ -170,5 +170,6 @@ var messages = map[string]string{
 	"Give a first and a last name of up to 40 letters each": "४० अक्षरसम्मको नाम र थर दिनुहोस्",
 	"Could not make a username; try again":                  "प्रयोगकर्ता नाम बनाउन सकिएन; फेरि प्रयास गर्नुहोस्",
 	"Send the notification token":                           "सूचना टोकन पठाउनुहोस्",
+	"Too many connections, try again shortly":               "धेरै जडान भए, केही बेरमा फेरि प्रयास गर्नुहोस्",
 	"Invalid typing":                                        "टाइपिङ सन्देश मिलेन",
 }

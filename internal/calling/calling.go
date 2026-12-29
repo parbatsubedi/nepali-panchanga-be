@@ -35,6 +35,7 @@ type App struct {
 func New(database *gorm.DB, appConfig config.Config) *App {
 	hub := realtime.NewHub()
 	hub.AllowedOrigins = appConfig.WebOrigins
+	hub.MaxSockets = appConfig.WSMaxSockets
 	// Everything that is told to open sockets also passes here, for phones.
 	notifications := push.NewService(database, hub)
 	accounts := identity.NewService(database, mailcheck.New(appConfig.Production()), notify.New(appConfig.Notify), notifications)
