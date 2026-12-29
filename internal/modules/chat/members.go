@@ -178,6 +178,7 @@ type Member struct {
 	UserID          string             `json:"user_id"`
 	Username        string             `json:"username"`
 	FullName        string             `json:"full_name"`
+	Initials        string             `json:"initials" gorm:"-"`
 	Role            string             `json:"role"`
 	IdentityKey     []byte             `json:"identity_key"`
 	IdentityVersion int                `json:"identity_version"`
@@ -210,6 +211,7 @@ func (chatService *Service) Roster(ctx context.Context, userID, conversationID s
 		}
 		byUser := map[string]*Member{}
 		for _, member := range roster.Members {
+			member.Initials = identity.Initials(member.FullName, member.Username)
 			byUser[member.UserID] = member
 		}
 		for _, device := range devices {

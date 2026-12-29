@@ -21,6 +21,7 @@ const maxMembers = 256
 type Group struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
+	Initials  string    `json:"initials" gorm:"-"`
 	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 }
@@ -151,6 +152,9 @@ func (groupService *Service) List(ctx context.Context, userID string) ([]Group, 
 	groups := []Group{}
 	err := groupService.Database.WithContext(ctx).Raw("SELECT "+columns+` FROM groups JOIN members ON members.conversation_id = groups.id
 		AND members.user_id = ? AND members.removed_at IS NULL ORDER BY groups.created_at DESC`, userID).Scan(&groups).Error
+	for i := range groups {
+		groups[i].Initials = identity.Initials(groups[i].Name, "")
+	}
 	return groups, err
 }
 

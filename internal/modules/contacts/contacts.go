@@ -22,6 +22,7 @@ type Contact struct {
 	UserID   string `json:"user_id"`
 	Username string `json:"username"`
 	FullName string `json:"full_name"`
+	Initials string `json:"initials" gorm:"-"`
 	Status   string `json:"status"`
 }
 
@@ -38,7 +39,7 @@ func (contactService *Service) List(ctx context.Context, userID string) ([]Conta
 		FROM contacts JOIN users ON users.id = CASE WHEN contacts.requester_id = ? THEN contacts.addressee_id ELSE contacts.requester_id END
 		WHERE contacts.requester_id = ? OR contacts.addressee_id = ? ORDER BY users.username`,
 		userID, userID, userID, userID).Scan(&contacts).Error
-	return contacts, err
+	return withInitials(contacts), err
 }
 
 // Request asks a user to become a contact. Asking someone who already asked accepts.
@@ -75,6 +76,7 @@ func (contactService *Service) Request(ctx context.Context, caller identity.Sess
 			otherID, caller.UserID, otherID, otherID, caller.UserID).Scan(&contact).Error
 	})
 	if err == nil {
+		contact.Initials = identity.Initials(contact.FullName, contact.Username)
 		contactService.notify(ctx, contact.UserID)
 	}
 	return contact, err

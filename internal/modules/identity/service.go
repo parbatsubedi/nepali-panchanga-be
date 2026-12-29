@@ -235,6 +235,7 @@ func (identityService *Service) create(ctx context.Context, user User, newDevice
 		IdentitySignature: newDevice.IdentitySignature, Status: "active", CreatedAt: time.Now().UTC()}
 	user.Role = RoleUser // the database default; told to the client
 	user.FullName = strings.TrimSpace(user.FirstName + " " + user.LastName)
+	user.Initials = Initials(user.FullName, user.Username)
 	var token string
 	err := identityService.Database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
 		err := transaction.Exec("INSERT INTO users (id, username, first_name, last_name, phone, email, google_sub, password_hash, identity_key) VALUES (?,?,?,?,?,?,?,?,?)",

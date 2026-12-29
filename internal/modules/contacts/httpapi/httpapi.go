@@ -16,13 +16,23 @@ type Handler struct {
 	contactService *contacts.Service
 	authenticate   gin.HandlerFunc
 	requests       *apperr.Limiter
+	searches       *apperr.Limiter
 }
 
 func New(contactService *contacts.Service, accounts *identity.Service) *Handler {
-	return &Handler{contactService, identityapi.Require(accounts, true), apperr.NewLimiter(20, time.Minute)}
+	return &Handler{contactService, identityapi.Require(accounts, true), apperr.NewLimiter(20, time.Minute), apperr.NewLimiter(30, time.Minute)}
 }
 
 func (handler *Handler) Register(router gin.IRouter) {
+	router.GET("/users", handler.authenticate, func(ginContext *gin.Context) {
+		userID := identityapi.Session(ginContext).UserID
+		if !handler.searches.Allow(userID) {
+			apperr.Write(ginContext, nil, apperr.TooMany())
+			return
+		}
+		found, err := handler.contactService.Search(ginContext.Request.Context(), userID, ginContext.Query("q"))
+		apperr.Write(ginContext, found, err)
+	})
 	group := router.Group("/contacts", handler.authenticate)
 	group.GET("", func(ginContext *gin.Context) {
 		list, err := handler.contactService.List(ginContext.Request.Context(), identityapi.Session(ginContext).UserID)
