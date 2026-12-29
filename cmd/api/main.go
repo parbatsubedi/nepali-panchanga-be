@@ -40,6 +40,8 @@ func main() {
 		start = check
 	case flag.Arg(0) == "role":
 		start = func() error { return setRole(flag.Args()[1:]) }
+	case flag.Arg(0) == "secrets":
+		start = func() error { return secrets(flag.Args()[1:]) }
 	}
 	if err := start(); err != nil {
 		slog.Error("api stopped", "error", err)

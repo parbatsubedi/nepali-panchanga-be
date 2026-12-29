@@ -162,8 +162,13 @@ var messages = map[string]string{
 	"max_uses must be 1 to 1000 and expires_in_hours 1 to 720": "max_uses १–१००० र expires_in_hours १–७२० हुनुपर्छ",
 	"The host removed you from this puja":                      "आयोजकले तपाईंलाई यो पूजाबाट हटाउनुभएको छ",
 
-	"Calls are not configured":       "कल सेवा मिलाइएको छैन",
-	"This user cannot be called":     "यो प्रयोगकर्तालाई कल गर्न सकिँदैन",
-	"Only a host can start the call": "आयोजकले मात्र कल सुरु गर्न सक्छन्",
-	"Only a host can end the call":   "आयोजकले मात्र कल समाप्त गर्न सक्छन्",
+	"Calls are not configured":                              "कल सेवा मिलाइएको छैन",
+	"This user cannot be called":                            "यो प्रयोगकर्तालाई कल गर्न सकिँदैन",
+	"Only a host can start the call":                        "आयोजकले मात्र कल सुरु गर्न सक्छन्",
+	"Only a host can end the call":                          "आयोजकले मात्र कल समाप्त गर्न सक्छन्",
+	"Type at least 3 letters":                               "कम्तीमा ३ अक्षर लेख्नुहोस्",
+	"Give a first and a last name of up to 40 letters each": "४० अक्षरसम्मको नाम र थर दिनुहोस्",
+	"Could not make a username; try again":                  "प्रयोगकर्ता नाम बनाउन सकिएन; फेरि प्रयास गर्नुहोस्",
+	"Send the notification token":                           "सूचना टोकन पठाउनुहोस्",
+	"Invalid typing":                                        "टाइपिङ सन्देश मिलेन",
 }

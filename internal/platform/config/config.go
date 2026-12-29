@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"nepali-panchanga-be/internal/platform/notify"
+	"nepali-panchanga-be/internal/platform/sealed"
 )
 
 type Config struct {
@@ -75,6 +76,12 @@ func (c *Config) loadCalls() error {
 		return fmt.Errorf("set all of LIVEKIT_URL, LIVEKIT_API_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET, or none")
 	}
 	// In production a code must really be delivered, never written to the log.
+	// A container cannot open sealed values: they are opened before compose starts.
+	for _, value := range []string{c.DatabaseURL, c.Notify.SMTPPassword, c.Notify.SMSToken} {
+		if strings.Contains(value, sealed.Prefix) {
+			return fmt.Errorf(".env is encrypted: start with `make up` or `make tunnel`")
+		}
+	}
 	if c.Production() && c.DatabaseURL != "" && (!c.Notify.MailReady() || c.Notify.SMSURL == "") {
 		return fmt.Errorf("production needs SMTP_ADDR (with SMTP_PASSWORD) and SMS_URL")
 	}

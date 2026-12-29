@@ -1,5 +1,8 @@
+# Opens the encrypted values of .env for the one command it starts.
+SEALED = go run ./cmd/api secrets run --
+
 run:
-	go run ./cmd/api
+	$(SEALED) go run ./cmd/api
 
 build:
 	go build -o bin/api ./cmd/api
@@ -12,10 +15,10 @@ lint:
 	test -z "$$(gofmt -l .)"
 
 tunnel:
-	docker compose --profile tunnel up -d --build --wait
+	$(SEALED) docker compose --profile tunnel up -d --build --wait
 
 up:
-	docker compose up -d --build --wait
+	$(SEALED) docker compose up -d --build --wait
 
 down:
 	docker compose down
@@ -37,3 +40,7 @@ test-db:
 		status=$$?; docker stop puja-test-db >/dev/null; exit $$status
 
 .PHONY: test-db
+
+# Encrypt the passwords and tokens in .env (ML-KEM-768 + AES-256-GCM).
+encrypt:
+	go run ./cmd/api secrets encrypt
