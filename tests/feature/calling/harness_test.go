@@ -76,6 +76,7 @@ type world struct {
 
 	mutex   sync.Mutex
 	removed []string // identities the fake LiveKit was told to remove
+	present []string // identities the fake LiveKit says are connected
 }
 
 // newWorld needs a PostgreSQL that it may wipe.
@@ -111,6 +112,16 @@ func newWorld(t *testing.T) *world {
 			testWorld.removed = append(testWorld.removed, removal.Identity)
 			testWorld.mutex.Unlock()
 		}
+		if strings.HasSuffix(request.URL.Path, "/ListParticipants") {
+			testWorld.mutex.Lock()
+			defer testWorld.mutex.Unlock()
+			participants := []map[string]string{}
+			for _, identity := range testWorld.present {
+				participants = append(participants, map[string]string{"identity": identity})
+			}
+			_ = json.NewEncoder(writer).Encode(map[string]any{"participants": participants})
+			return
+		}
 		_, _ = writer.Write([]byte("{}"))
 	}))
 	t.Cleanup(media.Close)
@@ -127,6 +138,16 @@ func newWorld(t *testing.T) *world {
 	t.Cleanup(application.Hub.Close)
 	testWorld.baseURL = apiServer.URL + "/api"
 	return testWorld
+}
+
+// connected sets who the fake LiveKit reports as being in the room.
+func (testWorld *world) connected(users ...*client) {
+	testWorld.mutex.Lock()
+	defer testWorld.mutex.Unlock()
+	testWorld.present = nil
+	for _, user := range users {
+		testWorld.present = append(testWorld.present, user.deviceID)
+	}
 }
 
 // do sends a request and expects the status; dst receives the data field.

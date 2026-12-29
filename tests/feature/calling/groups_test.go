@@ -63,6 +63,15 @@ func TestContactsAndGroups(t *testing.T) {
 	}
 	testWorld.do(hari.token, "POST", "/calls/"+started.ID+"/end", nil, 200, nil)
 
+	// A group call goes on while two are left, and ends when one hangs up of those two.
+	testWorld.do(hari.token, "POST", path+"/calls", gin.H{"video": false}, 200, &started)
+	testWorld.connected(hari, sita, ram)
+	testWorld.do(ram.token, "POST", "/calls/"+started.ID+"/leave", nil, 200, nil)
+	testWorld.do(sita.token, "POST", "/calls/"+started.ID+"/token", nil, 200, nil)
+	testWorld.connected(hari, sita)
+	testWorld.do(sita.token, "POST", "/calls/"+started.ID+"/leave", nil, 200, nil)
+	testWorld.do(hari.token, "POST", "/calls/"+started.ID+"/token", nil, 404, nil)
+
 	// The creator leaves: the admin takes over, and keys must change.
 	testWorld.do(hari.token, "DELETE", membersPath+"/"+ram.userID, nil, 403, nil)
 	testWorld.do(ram.token, "DELETE", membersPath+"/"+ram.userID, nil, 200, nil)

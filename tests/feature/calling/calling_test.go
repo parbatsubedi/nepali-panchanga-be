@@ -126,6 +126,31 @@ func TestPrivateMessages(t *testing.T) {
 		t.Fatal(received.Type)
 	}
 
+	// Typing is passed to the other person and never back to the writer.
+	writer, _, err := websocket.Dial(ctx, strings.Replace(testWorld.baseURL, "http", "ws", 1)+"/ws", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer writer.CloseNow()
+	var reply struct{ Type string }
+	for _, sentFrame := range []gin.H{
+		{"type": "auth", "data": gin.H{"token": ram.token}},
+		{"type": "typing", "data": gin.H{"conversation_id": path[strings.LastIndex(path, "/")+1:], "active": true}},
+	} {
+		if err := wsjson.Write(ctx, writer, sentFrame); err != nil {
+			t.Fatal(err)
+		}
+		if err := wsjson.Read(ctx, writer, &reply); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if reply.Type != "result" {
+		t.Fatal(reply.Type)
+	}
+	if received := next(); received.Type != "typing" {
+		t.Fatal(received.Type)
+	}
+
 	const secret = "puja starts at sunrise"
 	sealed := seal(t, bundle, sita.kemKey.EncapsulationKey().Bytes(), secret)
 	outgoing := chat.Outgoing{ClientID: "1", Kind: "message", Recipients: []chat.Recipient{{DeviceID: sita.deviceID, Ciphertext: sealed}}}

@@ -48,10 +48,11 @@ type Hub struct {
 	devices map[string]*connection
 	closed  bool
 	sends   *apperr.Limiter
+	typing  *apperr.Limiter
 }
 
 func NewHub() *Hub {
-	return &Hub{devices: map[string]*connection{}, sends: apperr.NewLimiter(120, time.Minute)}
+	return &Hub{devices: map[string]*connection{}, sends: apperr.NewLimiter(120, time.Minute), typing: apperr.NewLimiter(40, time.Minute)}
 }
 
 func (hub *Hub) Notify(deviceIDs []string, event string, data any) {
@@ -213,6 +214,18 @@ func (hub *Hub) handle(ctx context.Context, caller identity.Session, kind string
 			return nil, apperr.TooMany()
 		}
 		return hub.Chat.Send(ctx, caller, outgoing)
+	case "typing":
+		var typing struct {
+			ConversationID string `json:"conversation_id"`
+			Active         bool   `json:"active"`
+		}
+		if json.Unmarshal(data, &typing) != nil {
+			return nil, apperr.Invalid("Invalid typing")
+		}
+		if !hub.typing.Allow(caller.DeviceID) {
+			return nil, apperr.TooMany()
+		}
+		return nil, hub.Chat.Typing(ctx, caller.UserID, typing.ConversationID, typing.Active)
 	case "inbox.ack":
 		var acknowledgement struct {
 			MessageIDs []string `json:"message_ids"`

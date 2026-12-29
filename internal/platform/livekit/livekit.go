@@ -60,7 +60,8 @@ func (client *Client) JoinToken(room, identity string, canPublish bool) (string,
 	}})
 }
 
-func (client *Client) call(ctx context.Context, method string, grant map[string]any, payload map[string]any) error {
+// call runs one RoomService method, decoding the answer into result unless it is nil.
+func (client *Client) call(ctx context.Context, method string, grant, payload map[string]any, result any) error {
 	token, err := client.sign(map[string]any{"video": grant})
 	if err != nil {
 		return err
@@ -85,22 +86,41 @@ func (client *Client) call(ctx context.Context, method string, grant map[string]
 	if response.StatusCode >= 300 && response.StatusCode != http.StatusNotFound {
 		return fmt.Errorf("livekit %s: %s", method, response.Status)
 	}
-	return nil
+	if result == nil || response.StatusCode == http.StatusNotFound {
+		return nil
+	}
+	return json.NewDecoder(response.Body).Decode(result)
 }
 
 // CreateRoom is safe to repeat.
 func (client *Client) CreateRoom(ctx context.Context, room string) error {
 	return client.call(ctx, "CreateRoom", map[string]any{"roomCreate": true},
-		map[string]any{"name": room, "empty_timeout": 300})
+		map[string]any{"name": room, "empty_timeout": 300}, nil)
 }
 
 func (client *Client) DeleteRoom(ctx context.Context, room string) error {
-	return client.call(ctx, "DeleteRoom", map[string]any{"roomCreate": true}, map[string]any{"room": room})
+	return client.call(ctx, "DeleteRoom", map[string]any{"roomCreate": true}, map[string]any{"room": room}, nil)
 }
 
 func (client *Client) RemoveParticipant(ctx context.Context, room, identity string) error {
 	return client.call(ctx, "RemoveParticipant", map[string]any{"roomAdmin": true, "room": room},
-		map[string]any{"room": room, "identity": identity})
+		map[string]any{"room": room, "identity": identity}, nil)
+}
+
+// Participants lists who is connected to a room; a room that is gone has no one.
+func (client *Client) Participants(ctx context.Context, room string) ([]string, error) {
+	var answer struct {
+		Participants []struct {
+			Identity string `json:"identity"`
+		} `json:"participants"`
+	}
+	err := client.call(ctx, "ListParticipants", map[string]any{"roomAdmin": true, "room": room},
+		map[string]any{"room": room}, &answer)
+	identities := make([]string, 0, len(answer.Participants))
+	for _, participant := range answer.Participants {
+		identities = append(identities, participant.Identity)
+	}
+	return identities, err
 }
 
 var ErrWebhook = errors.New("invalid webhook")
