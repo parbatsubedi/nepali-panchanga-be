@@ -79,6 +79,10 @@ func TestAccounts(t *testing.T) {
 	if account.User.FullName != "सीता राई" {
 		t.Fatalf("renamed: %q", account.User.FullName)
 	}
+	// The server says what goes in the circle; a syllable keeps its mark.
+	if account.User.Initials != "सीरा" {
+		t.Fatalf("initials: %q", account.User.Initials)
+	}
 	testWorld.do("", "GET", "/me", nil, 401, nil)
 	testWorld.do(sita.token, "GET", "/me", nil, 200, nil)
 

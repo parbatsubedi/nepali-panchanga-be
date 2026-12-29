@@ -35,6 +35,19 @@ func TestContactsAndGroups(t *testing.T) {
 		t.Fatal(contact.Status)
 	}
 
+	// People are found by part of a name or username, never by two letters.
+	var found []contacts.Contact
+	testWorld.do(ram.token, "GET", "/users?q=ha", nil, 400, nil)
+	testWorld.do(ram.token, "GET", "/users?q=ha%25", nil, 200, &found)
+	if len(found) != 0 {
+		t.Fatalf("wildcard: %+v", found)
+	}
+	testWorld.do(ram.token, "GET", "/users?q=sharma", nil, 200, &found)
+	if len(found) != 2 || found[1].Username != "sita" || found[1].Status != contacts.StatusAccepted ||
+		found[1].FullName != "sita Sharma" || found[1].Initials != "SS" || found[0].Status != "" {
+		t.Fatalf("search: %+v", found)
+	}
+
 	var created group.Group
 	testWorld.do(ram.token, "POST", "/groups", family, 200, &created)
 	path := "/conversations/" + created.ID

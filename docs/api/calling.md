@@ -38,6 +38,7 @@ Errors to handle: `DEVICE_LIST_MISMATCH` (`details.missing`, `details.extra`), `
 ## Contacts and groups
 | Method and path | Body | Notes |
 |---|---|---|
+| `GET /users?q=` | 3 to 60 letters of a username or name | up to 20, with `full_name`, `initials` and contact `status` (empty for a stranger); 30 a minute |
 | `POST /contacts` | `username` | Sends a request; accepts if they had asked you |
 | `GET /contacts` | | `status`: `accepted`, `incoming`, `outgoing` |
 | `POST /contacts/{userId}/accept`, `DELETE /contacts/{userId}` | | Delete also refuses or withdraws; blocking deletes too |

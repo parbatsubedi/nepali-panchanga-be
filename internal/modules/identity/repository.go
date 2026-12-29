@@ -13,6 +13,7 @@ type User struct {
 	FirstName       string  `json:"first_name"`
 	LastName        string  `json:"last_name"`
 	FullName        string  `json:"full_name" gorm:"->"`
+	Initials        string  `json:"initials" gorm:"-"`
 	Phone           *string `json:"phone,omitempty"`
 	Email           string  `json:"email,omitempty"`
 	GoogleSub       *string `json:"-"`
@@ -57,6 +58,7 @@ func findUser(database *gorm.DB, column string, value any) (User, bool, error) {
 	var user User
 	// column is always a constant from this package.
 	ok, err := one(database, &user, "SELECT "+userColumns+" FROM users WHERE "+column+" = ?", value)
+	user.Initials = Initials(user.FullName, user.Username)
 	return user, ok, err
 }
 
