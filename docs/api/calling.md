@@ -8,8 +8,9 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 | Method and path | Body | Notes |
 |---|---|---|
 | `POST /auth/phone/start` | `phone` (+977...), `email` | Sends one code to each; returns `registration_id` |
-| `POST /auth/phone/register` | `registration_id, phone_code, email_code, username, password, identity_key, device` | 5 tries, 10 minutes |
-| `POST /auth/google/register` | `id_token, username, identity_key, device` | Google must have verified the email |
+| `POST /auth/username` | `first_name, last_name` | returns a free `username`; ask before registering, the device is signed over it. `PUT /me` renames |
+| `POST /auth/phone/register` | `registration_id, phone_code, email_code, first_name, last_name, username, password, identity_key, device` | 5 tries, 10 minutes |
+| `POST /auth/google/register` | `id_token, first_name, last_name, username, identity_key, device` | Google must have verified the email |
 | `POST /auth/challenge` | `device_id` | Returns `nonce` |
 | `POST /auth/login` | (`identifier, password`) or `id_token`, plus (`device_id, signature`) or new `device` | A new device is `pending` |
 | `POST /auth/reset-identity` | credential, `identity_key, device` | Lost phone: revokes all devices |

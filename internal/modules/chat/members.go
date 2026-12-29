@@ -177,6 +177,7 @@ func (chatService *Service) List(ctx context.Context, userID string) ([]Conversa
 type Member struct {
 	UserID          string             `json:"user_id"`
 	Username        string             `json:"username"`
+	FullName        string             `json:"full_name"`
 	Role            string             `json:"role"`
 	IdentityKey     []byte             `json:"identity_key"`
 	IdentityVersion int                `json:"identity_version"`
@@ -195,7 +196,7 @@ func (chatService *Service) Roster(ctx context.Context, userID, conversationID s
 		if roster.Conversation, err = Lock(transaction, conversationID, userID, "SHARE"); err != nil {
 			return err
 		}
-		err = transaction.Raw(`SELECT u.id AS user_id, u.username, m.role, u.identity_key, u.identity_version FROM members m
+		err = transaction.Raw(`SELECT u.id AS user_id, u.username, u.full_name, m.role, u.identity_key, u.identity_version FROM members m
 			JOIN users u ON u.id = m.user_id WHERE m.conversation_id = ? AND m.removed_at IS NULL ORDER BY u.username`, conversationID).Scan(&roster.Members).Error
 		if err != nil {
 			return err

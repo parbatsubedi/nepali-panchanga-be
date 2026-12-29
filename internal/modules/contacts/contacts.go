@@ -21,6 +21,7 @@ const (
 type Contact struct {
 	UserID   string `json:"user_id"`
 	Username string `json:"username"`
+	FullName string `json:"full_name"`
 	Status   string `json:"status"`
 }
 
@@ -32,7 +33,7 @@ type Service struct {
 // List returns accepted contacts and the requests waiting on either side.
 func (contactService *Service) List(ctx context.Context, userID string) ([]Contact, error) {
 	contacts := []Contact{}
-	err := contactService.Database.WithContext(ctx).Raw(`SELECT users.id AS user_id, users.username,
+	err := contactService.Database.WithContext(ctx).Raw(`SELECT users.id AS user_id, users.username, users.full_name,
 		CASE WHEN contacts.accepted THEN 'accepted' WHEN contacts.addressee_id = ? THEN 'incoming' ELSE 'outgoing' END AS status
 		FROM contacts JOIN users ON users.id = CASE WHEN contacts.requester_id = ? THEN contacts.addressee_id ELSE contacts.requester_id END
 		WHERE contacts.requester_id = ? OR contacts.addressee_id = ? ORDER BY users.username`,
@@ -67,7 +68,7 @@ func (contactService *Service) Request(ctx context.Context, caller identity.Sess
 				return err
 			}
 		}
-		return transaction.Raw(`SELECT users.id AS user_id, users.username,
+		return transaction.Raw(`SELECT users.id AS user_id, users.username, users.full_name,
 			CASE WHEN contacts.accepted THEN 'accepted' ELSE 'outgoing' END AS status
 			FROM contacts JOIN users ON users.id = ?
 			WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)`,

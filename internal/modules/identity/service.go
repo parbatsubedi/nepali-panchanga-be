@@ -126,18 +126,23 @@ func (identityService *Service) StartPhone(ctx context.Context, phone, email str
 }
 
 type PhoneRegistration struct {
-	RegistrationID string    `json:"registration_id"`
-	PhoneCode      string    `json:"phone_code"`
-	EmailCode      string    `json:"email_code"`
-	Username       string    `json:"username"`
-	Password       string    `json:"password"`
-	IdentityKey    []byte    `json:"identity_key"`
-	Device         NewDevice `json:"device"`
+	RegistrationID string `json:"registration_id"`
+	PhoneCode      string `json:"phone_code"`
+	EmailCode      string `json:"email_code"`
+	Name
+	Username    string    `json:"username"`
+	Password    string    `json:"password"`
+	IdentityKey []byte    `json:"identity_key"`
+	Device      NewDevice `json:"device"`
 }
 
 // RegisterPhone creates the account once both codes are right.
 func (identityService *Service) RegisterPhone(ctx context.Context, registration PhoneRegistration) (Result, error) {
 	if err := checkPassword(registration.Password); err != nil {
+		return Result{}, err
+	}
+	name, err := registration.Name.tidy()
+	if err != nil {
 		return Result{}, err
 	}
 	username, err := identityService.checkNewAccount(registration.Username, registration.IdentityKey, registration.Device)
@@ -160,7 +165,7 @@ func (identityService *Service) RegisterPhone(ctx context.Context, registration 
 		return Result{}, apperr.New(http.StatusBadRequest, "CODE_INVALID", "Wrong or expired code")
 	}
 	passwordHash := identityService.hash(registration.Password)
-	user := User{ID: rand.Text(), Username: username, Phone: &verification.Phone, Email: verification.Email,
+	user := User{ID: rand.Text(), Username: username, FirstName: name.FirstName, LastName: name.LastName, Phone: &verification.Phone, Email: verification.Email,
 		PasswordHash: &passwordHash, IdentityKey: registration.IdentityKey, IdentityVersion: 1}
 	result, err := identityService.create(ctx, user, registration.Device)
 	if err == nil {
@@ -170,6 +175,7 @@ func (identityService *Service) RegisterPhone(ctx context.Context, registration 
 }
 
 type GoogleRegistration struct {
+	Name
 	IDToken     string    `json:"id_token"`
 	Username    string    `json:"username"`
 	IdentityKey []byte    `json:"identity_key"`
@@ -182,6 +188,10 @@ func (identityService *Service) RegisterGoogle(ctx context.Context, registration
 	if err != nil {
 		return Result{}, err
 	}
+	name, err := registration.Name.tidy()
+	if err != nil {
+		return Result{}, err
+	}
 	username, err := identityService.checkNewAccount(registration.Username, registration.IdentityKey, registration.Device)
 	if err != nil {
 		return Result{}, err
@@ -190,7 +200,7 @@ func (identityService *Service) RegisterGoogle(ctx context.Context, registration
 	if err != nil {
 		return Result{}, apperr.New(http.StatusBadRequest, "EMAIL_REJECTED", err.Error())
 	}
-	return identityService.create(ctx, User{ID: rand.Text(), Username: username, Email: email,
+	return identityService.create(ctx, User{ID: rand.Text(), Username: username, FirstName: name.FirstName, LastName: name.LastName, Email: email,
 		GoogleSub: &googleAccount.Subject, IdentityKey: registration.IdentityKey, IdentityVersion: 1}, registration.Device)
 }
 
@@ -224,10 +234,11 @@ func (identityService *Service) create(ctx context.Context, user User, newDevice
 	device := Device{ID: rand.Text(), UserID: user.ID, Name: newDevice.Name, SigningKey: newDevice.SigningKey, DHKey: newDevice.DHKey,
 		IdentitySignature: newDevice.IdentitySignature, Status: "active", CreatedAt: time.Now().UTC()}
 	user.Role = RoleUser // the database default; told to the client
+	user.FullName = strings.TrimSpace(user.FirstName + " " + user.LastName)
 	var token string
 	err := identityService.Database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		err := transaction.Exec("INSERT INTO users (id, username, phone, email, google_sub, password_hash, identity_key) VALUES (?,?,?,?,?,?,?)",
-			user.ID, user.Username, user.Phone, user.Email, user.GoogleSub, user.PasswordHash, user.IdentityKey).Error
+		err := transaction.Exec("INSERT INTO users (id, username, first_name, last_name, phone, email, google_sub, password_hash, identity_key) VALUES (?,?,?,?,?,?,?,?,?)",
+			user.ID, user.Username, user.FirstName, user.LastName, user.Phone, user.Email, user.GoogleSub, user.PasswordHash, user.IdentityKey).Error
 		if err != nil {
 			return err
 		}

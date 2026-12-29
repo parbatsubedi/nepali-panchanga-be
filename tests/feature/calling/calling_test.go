@@ -32,7 +32,7 @@ func TestAccounts(t *testing.T) {
 	}
 	testWorld.do("", "POST", "/auth/phone/start", gin.H{"phone": "+9779800000002", "email": "hari@yopmail.com"}, 200, &started)
 	registration := identity.PhoneRegistration{RegistrationID: started.ID, PhoneCode: "x", EmailCode: "x",
-		Username: "hari", Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record()}
+		Name: identity.Name{FirstName: "Hari", LastName: "Thapa"}, Username: "hari", Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record()}
 	for range 5 {
 		testWorld.do("", "POST", "/auth/phone/register", registration, 400, nil)
 	}
@@ -46,19 +46,39 @@ func TestAccounts(t *testing.T) {
 	}
 	testWorld.google["disposable"] = google.Identity{Subject: "9", Email: "x@mailinator.com"}
 	tempUser := newClient("temp")
-	body := identity.GoogleRegistration{IDToken: "disposable", Username: "temp", IdentityKey: public(tempUser.identity), Device: tempUser.record()}
+	body := identity.GoogleRegistration{IDToken: "disposable", Name: identity.Name{FirstName: "T", LastName: "M"}, Username: "temp", IdentityKey: public(tempUser.identity), Device: tempUser.record()}
 	testWorld.do("", "POST", "/auth/google/register", body, 400, nil)
 	testWorld.application.Accounts.Mail = mailcheck.New(false)
 
 	// Google sign-up, and no sign-up with a bad token.
 	testWorld.google["good"] = google.Identity{Subject: "1", Email: "sita@gmail.com"}
 	sita := newClient("sita")
-	body = identity.GoogleRegistration{IDToken: "forged", Username: "sita", IdentityKey: public(sita.identity), Device: sita.record()}
+	body = identity.GoogleRegistration{IDToken: "forged", Name: identity.Name{FirstName: "Sita", LastName: "Rai"}, Username: "sita", IdentityKey: public(sita.identity), Device: sita.record()}
 	testWorld.do("", "POST", "/auth/google/register", body, 401, nil)
 	body.IDToken = "good"
 	var result identity.Result
 	testWorld.do("", "POST", "/auth/google/register", body, 200, &result)
 	testWorld.signedIn(sita, result)
+	if result.User.FullName != "Sita Rai" {
+		t.Fatalf("name: %q", result.User.FullName)
+	}
+	// The system makes the username: free, and possible for a Devanagari name.
+	var suggested struct{ Username string }
+	testWorld.do("", "POST", "/auth/username", gin.H{"first_name": "Ram", "last_name": " "}, 400, nil)
+	testWorld.do("", "POST", "/auth/username", gin.H{"first_name": "Gita", "last_name": "K.C."}, 200, &suggested)
+	if suggested.Username != "gita.kc" {
+		t.Fatal(suggested.Username)
+	}
+	testWorld.do("", "POST", "/auth/username", gin.H{"first_name": "गीता", "last_name": "राई"}, 200, &suggested)
+	if len(suggested.Username) != len("user1234") {
+		t.Fatal(suggested.Username)
+	}
+	testWorld.do(sita.token, "PUT", "/me", gin.H{"first_name": "सीता", "last_name": "राई"}, 200, nil)
+	var account identity.Account
+	testWorld.do(sita.token, "GET", "/me", nil, 200, &account)
+	if account.User.FullName != "सीता राई" {
+		t.Fatalf("renamed: %q", account.User.FullName)
+	}
 	testWorld.do("", "GET", "/me", nil, 401, nil)
 	testWorld.do(sita.token, "GET", "/me", nil, 200, nil)
 

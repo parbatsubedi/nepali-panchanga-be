@@ -230,7 +230,7 @@ func (testWorld *world) register(username, phone string) *client {
 	var result identity.Result
 	testWorld.do("", "POST", "/auth/phone/register", identity.PhoneRegistration{
 		RegistrationID: started.ID, PhoneCode: testWorld.mail.last[phone], EmailCode: testWorld.mail.last[email],
-		Username: username, Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record(),
+		Name: identity.Name{FirstName: username, LastName: "Sharma"}, Username: username, Password: "correct horse battery", IdentityKey: public(appUser.identity), Device: appUser.record(),
 	}, 200, &result)
 	testWorld.signedIn(appUser, result)
 	testWorld.upload(appUser, 1, 3)
