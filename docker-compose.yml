@@ -1,4 +1,6 @@
-# The API needs no database or cache yet; both arrive with later phases.
+# The whole backend: API, PostgreSQL (accounts and messages) and LiveKit (calls).
+#   cp .env.example .env    # then set the three secrets
+#   make up
 services:
   api:
     build: .
@@ -9,7 +11,24 @@ services:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       SHUTDOWN_TIMEOUT: 10s
-      OFFICIAL_UPLOAD_KEY: ${OFFICIAL_UPLOAD_KEY:-}
+      DATABASE_URL: postgres://puja:${POSTGRES_PASSWORD:?set it in .env}@postgres:5432/puja?sslmode=disable
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://127.0.0.1:7880}
+      LIVEKIT_API_URL: http://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:?set it in .env}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:?set it in .env}
+      GOOGLE_CLIENT_IDS: ${GOOGLE_CLIENT_IDS:-}
+      SMTP_ADDR: ${SMTP_ADDR:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMS_URL: ${SMS_URL:-}
+      SMS_TOKEN: ${SMS_TOKEN:-}
+      SMS_FROM: ${SMS_FROM:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      WS_ALLOWED_ORIGINS: ${WS_ALLOWED_ORIGINS:-localhost:3000,127.0.0.1:3000}
+    depends_on:
+      postgres:
+        condition: service_healthy
     volumes:
       - data:/data
     tmpfs:
@@ -19,6 +38,45 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: puja
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+      POSTGRES_DB: puja
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U puja"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    # Local only. For real phones use a public address, TLS and TURN: see docs/security/e2ee.md.
+    ports:
+      - "127.0.0.1:7880:7880"
+      - "127.0.0.1:7881:7881"
+      - "127.0.0.1:7882:7882/udp"
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          node_ip: ${LIVEKIT_NODE_IP:-127.0.0.1}
+        room:
+          auto_create: false
+        keys:
+          ${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}
+        webhook:
+          api_key: ${LIVEKIT_API_KEY}
+          urls:
+            - http://api:8080/api/livekit/webhook
+    restart: unless-stopped
+
 volumes:
   data:
-
+  pgdata:

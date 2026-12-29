@@ -3,9 +3,14 @@
 ```sh
 make run     # listens on :8080
 make test
-make up      # Docker Compose, on 127.0.0.1:8081 (API_PORT to change)
+make up      # API, Postgres and LiveKit; API on 127.0.0.1:8081 (API_PORT to change)
 curl 'http://localhost:8080/api/astronomy/positions?at=2026-04-14T06:00:00%2B05:45'
 ```
+
+Before the first `make up`: `cp .env.example .env` and set its three secrets.
+
+Only administrators may upload the official panchanga. Register on the website, then make that
+account the first administrator: `make admin user=<username>`.
 
 Environment: `HTTP_ADDR` (`:8080`), `APP_ENV`, `LOG_LEVEL`, `SHUTDOWN_TIMEOUT` (`10s`).
 

@@ -16,6 +16,7 @@ type User struct {
 	PasswordHash    *string `json:"-"`
 	IdentityKey     []byte  `json:"identity_key"`
 	IdentityVersion int     `json:"identity_version"`
+	Role            Role    `json:"role"`
 }
 
 type Device struct {
@@ -35,11 +36,12 @@ type Session struct {
 	Username string
 	DeviceID string
 	Status   string
+	Role     Role
 }
 
 func (session Session) Active() bool { return session.Status == "active" }
 
-const userColumns = "id, username, phone, email, google_sub, password_hash, identity_key, identity_version"
+const userColumns = "id, username, phone, email, google_sub, password_hash, identity_key, identity_version, role"
 const deviceColumns = "id, user_id, name, signing_key, dh_key, identity_signature, status, created_at"
 
 // one scans a single row and reports whether there was one.

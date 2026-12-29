@@ -1,9 +1,8 @@
 // Package httpapi exposes the official panchanga over HTTP. Reading is open;
-// uploading and approving need the key the operator set.
+// uploading and approving are for administrators.
 package httpapi
 
 import (
-	"crypto/subtle"
 	"errors"
 	"io"
 	"log/slog"
@@ -21,12 +20,13 @@ import (
 const maxPDF = 40 << 20
 
 type Handler struct {
-	svc *official.Service
-	key string
+	svc   *official.Service
+	admin gin.HandlerFunc
 }
 
-// New serves svc. With an empty key nothing can be uploaded.
-func New(svc *official.Service, key string) *Handler { return &Handler{svc, key} }
+// New serves svc; admin decides who may upload. Without it (no database, so no
+// accounts) nothing can be uploaded.
+func New(svc *official.Service, admin gin.HandlerFunc) *Handler { return &Handler{svc, admin} }
 
 func (h *Handler) Register(r gin.IRouter) {
 	g := r.Group("/official")
@@ -38,14 +38,12 @@ func (h *Handler) Register(r gin.IRouter) {
 }
 
 func (h *Handler) allowed(c *gin.Context) {
-	if h.key == "" {
-		response.Fail(c, http.StatusServiceUnavailable, "UPLOAD_DISABLED", "set OFFICIAL_UPLOAD_KEY to allow uploads")
+	if h.admin == nil {
+		response.Fail(c, http.StatusServiceUnavailable, "UPLOAD_DISABLED", "uploading needs accounts, which are off")
 		c.Abort()
 		return
 	}
-	if subtle.ConstantTimeCompare([]byte(c.GetHeader("X-Upload-Key")), []byte(h.key)) != 1 {
-		response.Fail(c, http.StatusUnauthorized, "UNAUTHORIZED", "the upload key is wrong")
-		c.Abort()
+	if h.admin(c); c.IsAborted() {
 		return
 	}
 	// Rendering and reading a page takes longer than an ordinary request.

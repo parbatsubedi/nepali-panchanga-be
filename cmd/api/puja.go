@@ -5,11 +5,14 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"nepali-panchanga-be/internal/calling"
 	callapi "nepali-panchanga-be/internal/modules/call/httpapi"
 	chatapi "nepali-panchanga-be/internal/modules/chat/httpapi"
 	contactsapi "nepali-panchanga-be/internal/modules/contacts/httpapi"
 	groupapi "nepali-panchanga-be/internal/modules/group/httpapi"
+	"nepali-panchanga-be/internal/modules/identity"
 	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
 	keysapi "nepali-panchanga-be/internal/modules/keys/httpapi"
 	pujaapi "nepali-panchanga-be/internal/modules/puja/httpapi"
@@ -19,19 +22,20 @@ import (
 	"nepali-panchanga-be/migrations"
 )
 
-// calling returns the account, messaging and call modules, or none without a
-// database, so that the patro API still runs on its own.
-func callingModules(ctx context.Context, appConfig config.Config) ([]server.Module, func(), error) {
+// calling returns the account, messaging and call modules, and who may upload
+// the official panchanga; none of it without a database, so that the patro API
+// still runs on its own.
+func callingModules(ctx context.Context, appConfig config.Config) ([]server.Module, gin.HandlerFunc, func(), error) {
 	if appConfig.DatabaseURL == "" {
 		slog.Info("DATABASE_URL not set: accounts, messaging and calls are off")
-		return nil, func() {}, nil
+		return nil, nil, func() {}, nil
 	}
 	connection, err := database.Open(ctx, appConfig.DatabaseURL)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	application := calling.New(connection, appConfig)
 	go purge(ctx, application)
@@ -44,7 +48,7 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 		pujaapi.New(application.Pujas, application.Accounts),
 		callapi.New(application.Calls, application.Accounts),
 		application.Hub,
-	}, application.Hub.Close, nil
+	}, identityapi.Permit(application.Accounts, identity.PermissionUploadOfficial), application.Hub.Close, nil
 }
 
 func purge(ctx context.Context, application *calling.App) {

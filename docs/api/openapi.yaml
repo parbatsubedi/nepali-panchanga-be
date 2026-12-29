@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: NepaliPanchanga API
-  version: 0.9.0
+  version: 0.10.0
   description: >
     Send "Accept-Language: ne" for Nepali: every `name` and `month_name` then takes the value of its `_ne`
     field (which stays), and `message` and upload-problem `reason` are in Nepali. Without the header, or
@@ -143,18 +143,19 @@ paths:
         "404": { description: nothing approved for this date }
   /official/uploads:
     post:
-      summary: Upload a panchanga PDF (raw body, at most 40 MB; header X-Upload-Key)
+      summary: Upload a panchanga PDF (raw body, at most 40 MB; administrator, Bearer token)
       responses:
         "201": { description: "data has id and pages" }
-        "401": { description: wrong key }
-        "503": { description: OFFICIAL_UPLOAD_KEY is not set }
+        "401": { description: not signed in }
+        "403": { description: not an administrator }
+        "503": { description: accounts are off (no database) }
   /official/uploads/{id}/pages/{page}:
     get:
-      summary: Read a page, starting at the BS date in ?start= (header X-Upload-Key)
+      summary: Read a page, starting at the BS date in ?start= (administrator, Bearer token)
       responses:
         "200": { description: "data has rows (date, values, problems, cells) and next" }
     post:
-      summary: Approve the rows of a page (header X-Upload-Key)
+      summary: Approve the rows of a page (administrator, Bearer token)
       responses:
         "201": { description: saved }
         "422": { description: a value is empty or fails a check without as_printed }
