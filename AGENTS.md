@@ -65,7 +65,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Build: `make build`
 - Test: `make test` (skips database tests) · `make test-db` (throwaway Postgres in Docker)
 - Lint: `make lint`
-- Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit; secrets in `.env`, see `.env.example`)
+- Docker: `make up`, `make down`, `make logs` (one compose file: API, Postgres, LiveKit, pgAdmin on 5051; secrets in `.env`, see `.env.example`)
 - Uploads: administrators only (needs accounts); data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
 ## Conventions
