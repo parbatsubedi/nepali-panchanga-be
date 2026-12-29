@@ -25,6 +25,12 @@ type Config struct {
 	SMSURL, SMSToken, SMSFrom string
 }
 
+// MailReady says whether email can be sent: a server is named, and where it
+// needs a login, the password is there too.
+func (settings Config) MailReady() bool {
+	return settings.SMTPAddr != "" && (settings.SMTPUser == "" || settings.SMTPPassword != "")
+}
+
 type sender struct {
 	settings Config
 	client   *http.Client
@@ -37,7 +43,7 @@ func New(settings Config) Sender {
 }
 
 func (messenger *sender) Email(_ context.Context, to, subject, body string) error {
-	if messenger.settings.SMTPAddr == "" {
+	if !messenger.settings.MailReady() {
 		slog.Warn("development only: email not sent", "to", to, "body", body)
 		return nil
 	}
