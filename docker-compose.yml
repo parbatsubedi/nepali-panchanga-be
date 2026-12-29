@@ -7,8 +7,9 @@ services:
     image: nepali-panchanga-api:dev
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
-    volumes:
-      - ./secrets:/secrets:ro
+    # The container's user reads the key through your group, not as everyone.
+    group_add:
+      - "${SECRETS_GID:-1000}"
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-info}
@@ -23,8 +24,8 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       SMTP_FROM: ${SMTP_FROM:-}
-      # Push notifications: put the Firebase service account key in ./secrets and name it here.
-      FIREBASE_CREDENTIALS_FILE: ${FIREBASE_CREDENTIALS_FILE:-}
+      # Push notifications are on when the Firebase key is at ./secrets/firebase.json.
+      FIREBASE_CREDENTIALS_FILE: ${FIREBASE_CREDENTIALS_FILE:-/secrets/firebase.json}
       SMS_URL: ${SMS_URL:-}
       SMS_TOKEN: ${SMS_TOKEN:-}
       SMS_FROM: ${SMS_FROM:-}
@@ -35,6 +36,7 @@ services:
         condition: service_healthy
     volumes:
       - data:/data
+      - ./secrets:/secrets:ro
     tmpfs:
       - /tmp
     restart: unless-stopped
