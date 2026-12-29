@@ -38,6 +38,7 @@ import (
 	"nepali-panchanga-be/internal/platform/config"
 	"nepali-panchanga-be/internal/platform/database"
 	"nepali-panchanga-be/internal/platform/google"
+	"nepali-panchanga-be/internal/platform/notify"
 	"nepali-panchanga-be/internal/platform/server"
 	"nepali-panchanga-be/migrations"
 )
@@ -55,8 +56,11 @@ func (box *outbox) put(to, body string) {
 	defer box.mutex.Unlock()
 	box.last[to] = sixDigits.FindString(body)
 }
-func (box *outbox) Email(_ context.Context, to, _, body string) error { box.put(to, body); return nil }
-func (box *outbox) SMS(_ context.Context, to, body string) error      { box.put(to, body); return nil }
+func (box *outbox) Email(_ context.Context, to string, message notify.Message) error {
+	box.put(to, message.Text)
+	return nil
+}
+func (box *outbox) SMS(_ context.Context, to, body string) error { box.put(to, body); return nil }
 
 type fakeGoogle map[string]google.Identity
 

@@ -114,8 +114,11 @@ func (identityService *Service) StartEmail(ctx context.Context, phone, email str
 	if err != nil {
 		return "", err
 	}
-	err = identityService.Send.Email(ctx, email, locale.Text(ctx, "Verify your email", "आफ्नो इमेल प्रमाणित गर्नुहोस्"),
-		locale.Text(ctx, "Your puja email verification code is ", "तपाईंको पूजा इमेल प्रमाणीकरण कोड: ")+emailCode)
+	message, err := notify.CodeEmail(locale.Text(ctx, "en", "ne"), emailCode, codeTTL)
+	if err != nil {
+		return "", err
+	}
+	err = identityService.Send.Email(ctx, email, message)
 	return id, err
 }
 
