@@ -159,6 +159,11 @@ paths:
       responses:
         "200": { description: "data has period, year, month, day, month_name and signs (rashi, rating, text, factors of graha, house, good)" }
         "400": { description: bad period or date }
+  /gotras:
+    get:
+      summary: Gotras with pravar and surnames (a community list, not verified)
+      responses:
+        "200": { description: "data is a list of name, name_ne, pravar and surnames; meta has source and verified (false)" }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant

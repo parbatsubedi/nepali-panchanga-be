@@ -51,6 +51,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Calling codes (`GET /api/country-codes`, `users.country_code`) and activity record (`/api/me/activity`, `/api/admin/activity`, kept 1 year) | `internal/modules/identity/{countries,activity}.go`, `migrations/0008_country_codes_activity.sql` | C |
 | Kundali milan (`POST /api/kundali/milan`, Ashtakoota of 36) | `internal/modules/kundali/milan.go` | - |
 | Kundali request record (name, father, birth place and time; not the chart) | `internal/modules/kundali/{request.go,store}`, `migrations/0009_kundali_requests.sql` | - |
+| Gotra, pravar and surnames (`GET /api/gotras`, community list) | `internal/modules/gotra` | - |
 | Rashifal (`GET /api/rashifal`, gochar rules for day, month, year) | `internal/modules/rashifal` | - |
 | Public key directory and prekeys | `internal/modules/keys` | C |
 | Conversations, encrypted message relay, blocks | `internal/modules/chat` | C |
