@@ -47,6 +47,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Calling wiring (on when `DATABASE_URL` is set) | `internal/calling`, `cmd/api/puja.go` | C |
 | Sign-up (Google, phone + email codes), devices, sessions | `internal/modules/identity` | C |
 | Roles and permissions (`user`, `admin`; `/api/admin/*`, `api role`, `make admin user=x`) | `internal/modules/identity/roles.go`, `identity/httpapi/roles.go`, `cmd/api/role.go` | C |
+| Calling codes (`GET /api/country-codes`, `users.country_code`) and activity record (`/api/me/activity`, `/api/admin/activity`, kept 1 year) | `internal/modules/identity/{countries,activity}.go`, `migrations/0008_country_codes_activity.sql` | C |
 | Public key directory and prekeys | `internal/modules/keys` | C |
 | Conversations, encrypted message relay, blocks | `internal/modules/chat` | C |
 | Contacts by username; user groups | `internal/modules/{contacts,group}` | C |

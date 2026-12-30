@@ -16,7 +16,7 @@
 <p style="margin:0;font-size:16px;line-height:1.6;">{{.Intro}}</p>
 </td></tr>
 <tr><td style="padding:24px 32px;">
-<div style="border-top:1px solid #E3DFD8;border-bottom:1px solid #E3DFD8;padding:20px 0;text-align:center;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;font-size:38px;letter-spacing:10px;text-indent:10px;">{{.Code}}</div>
+<div style="border-top:1px solid #E3DFD8;border-bottom:1px solid #E3DFD8;padding:20px 0;text-align:center;font-family:'SFMono-Regular',Consolas,'Liberation Mono',monospace;{{if .Wide}}font-size:24px;word-break:break-all;{{else}}font-size:38px;letter-spacing:10px;text-indent:10px;{{end}}">{{.Code}}</div>
 <p style="margin:12px 0 0;text-align:center;font-size:14px;color:#6B645E;">{{.Expires}}</p>
 </td></tr>
 <tr><td style="padding:8px 32px 28px;font-size:13px;line-height:1.6;color:#6B645E;">{{.Ignore}}</td></tr>

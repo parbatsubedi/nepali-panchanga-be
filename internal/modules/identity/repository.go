@@ -8,14 +8,16 @@ import (
 )
 
 type User struct {
-	ID              string  `json:"id"`
-	Username        string  `json:"username"`
-	FirstName       string  `json:"first_name"`
-	LastName        string  `json:"last_name"`
-	FullName        string  `json:"full_name" gorm:"->"`
-	Initials        string  `json:"initials" gorm:"-"`
-	Phone           *string `json:"phone,omitempty"`
-	Email           string  `json:"email,omitempty"`
+	ID        string  `json:"id"`
+	Username  string  `json:"username"`
+	FirstName string  `json:"first_name"`
+	LastName  string  `json:"last_name"`
+	FullName  string  `json:"full_name" gorm:"->"`
+	Initials  string  `json:"initials" gorm:"-"`
+	Phone     *string `json:"phone,omitempty"`
+	Email     string  `json:"email,omitempty"`
+	// CountryCode is the calling code at the start of Phone, when it is one we list.
+	CountryCode     *string `json:"country_code,omitempty"`
 	GoogleSub       *string `json:"-"`
 	PasswordHash    *string `json:"-"`
 	IdentityKey     []byte  `json:"identity_key"`
@@ -45,7 +47,7 @@ type Session struct {
 
 func (session Session) Active() bool { return session.Status == "active" }
 
-const userColumns = "id, username, first_name, last_name, full_name, phone, email, google_sub, password_hash, identity_key, identity_version, role"
+const userColumns = "id, username, first_name, last_name, full_name, phone, country_code, email, google_sub, password_hash, identity_key, identity_version, role"
 const deviceColumns = "id, user_id, name, signing_key, dh_key, identity_signature, status, created_at"
 
 // one scans a single row and reports whether there was one.

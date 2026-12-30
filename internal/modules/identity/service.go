@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"errors"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"strings"
@@ -252,8 +253,12 @@ func (identityService *Service) create(ctx context.Context, user User, newDevice
 	user.Initials = Initials(user.FullName, user.Username)
 	var token string
 	err := identityService.Database.WithContext(ctx).Transaction(func(transaction *gorm.DB) error {
-		err := transaction.Exec("INSERT INTO users (id, username, first_name, last_name, phone, email, google_sub, password_hash, identity_key) VALUES (?,?,?,?,?,?,?,?,?)",
-			user.ID, user.Username, user.FirstName, user.LastName, user.Phone, user.Email, user.GoogleSub, user.PasswordHash, user.IdentityKey).Error
+		var inserted struct{ CountryCode *string }
+		_, err := one(transaction, &inserted, `INSERT INTO users (id, username, first_name, last_name, phone, email, google_sub, password_hash, identity_key, country_code)
+			VALUES (?,?,?,?,?,?,?,?,?, (SELECT dial_code FROM country_codes WHERE starts_with(?, dial_code) ORDER BY length(dial_code) DESC LIMIT 1))
+			RETURNING country_code`,
+			user.ID, user.Username, user.FirstName, user.LastName, user.Phone, user.Email, user.GoogleSub, user.PasswordHash, user.IdentityKey, user.Phone)
+		user.CountryCode = inserted.CountryCode
 		if err != nil {
 			return err
 		}
@@ -267,7 +272,26 @@ func (identityService *Service) create(ctx context.Context, user User, newDevice
 	if errors.As(err, &postgresError) && postgresError.Code == "23505" {
 		return Result{}, apperr.Conflict("ACCOUNT_EXISTS", "That username, number or email is already registered")
 	}
+	if err == nil {
+		identityService.record(ctx, user.ID, ActionRegistered, device.ID, "")
+		identityService.welcome(ctx, user)
+	}
 	return Result{Token: token, User: user, Device: device}, err
+}
+
+// welcome emails the username the server made. The account exists either way,
+// so a mail server that is slow or down does not hold up or fail registration.
+func (identityService *Service) welcome(ctx context.Context, user User) {
+	message, err := notify.WelcomeEmail(locale.Text(ctx, "en", "ne"), user.Username)
+	if err != nil {
+		slog.Error("welcome email", "error", err)
+		return
+	}
+	go func() {
+		if err := identityService.Send.Email(context.WithoutCancel(ctx), user.Email, message); err != nil {
+			slog.Error("welcome email", "error", err)
+		}
+	}()
 }
 
 func newSession(transaction *gorm.DB, deviceID string) (string, error) {
@@ -311,6 +335,9 @@ func (identityService *Service) authenticate(ctx context.Context, credential Cre
 		return User{}, err
 	}
 	if !identityService.matches(user.PasswordHash, credential.Password) {
+		if user.ID != "" {
+			identityService.record(ctx, user.ID, ActionSignInFailed, "", "")
+		}
 		return User{}, apperr.New(http.StatusUnauthorized, "LOGIN_FAILED", "Wrong sign-in details")
 	}
 	return user, nil
@@ -383,7 +410,15 @@ func (identityService *Service) SignIn(ctx context.Context, login Login) (Result
 		result.Token, err = newSession(transaction, result.Device.ID)
 		return err
 	})
-	if err == nil && login.Device != nil {
+	if err != nil {
+		return result, err
+	}
+	detail := ""
+	if login.Device != nil {
+		detail = "new device"
+	}
+	identityService.record(ctx, user.ID, ActionSignedIn, result.Device.ID, detail)
+	if login.Device != nil {
 		identityService.notifyOwn(ctx, user.ID, "device.changed", result.Device)
 	}
 	return result, err
@@ -422,15 +457,21 @@ func (identityService *Service) Reset(ctx context.Context, credential Credential
 	if err != nil {
 		return Result{}, err
 	}
+	identityService.record(ctx, user.ID, ActionIdentityReset, device.ID, "")
 	identityService.dropped(ctx, user.ID, revoked)
 	user.IdentityKey, user.IdentityVersion = identityKey, user.IdentityVersion+1
 	result.User = user
 	return result, nil
 }
 
-// Purge deletes sessions that have run out; only signing out removes them otherwise.
+// Purge deletes sessions that have run out (only signing out removes them
+// otherwise) and activity older than a year.
 func (identityService *Service) Purge(ctx context.Context) error {
-	return identityService.Database.WithContext(ctx).Exec("DELETE FROM sessions WHERE expires_at < now()").Error
+	database := identityService.Database.WithContext(ctx)
+	if err := database.Exec("DELETE FROM user_activity WHERE created_at < ?", time.Now().Add(-activityTTL)).Error; err != nil {
+		return err
+	}
+	return database.Exec("DELETE FROM sessions WHERE expires_at < now()").Error
 }
 
 // Session resolves a bearer token on every request, so revocation is immediate.
@@ -445,8 +486,12 @@ func (identityService *Service) Session(ctx context.Context, token string) (Sess
 	return session, err
 }
 
-func (identityService *Service) Logout(ctx context.Context, token string) error {
-	return identityService.Database.WithContext(ctx).Exec("DELETE FROM sessions WHERE token_hash = ?", hash(token)).Error
+func (identityService *Service) Logout(ctx context.Context, token string, caller Session) error {
+	err := identityService.Database.WithContext(ctx).Exec("DELETE FROM sessions WHERE token_hash = ?", hash(token)).Error
+	if err == nil {
+		identityService.record(ctx, caller.UserID, ActionSignedOut, caller.DeviceID, "")
+	}
+	return err
 }
 
 type Account struct {
@@ -489,6 +534,7 @@ func (identityService *Service) Approve(ctx context.Context, caller Session, dev
 		return identityService.membershipChanged(transaction, caller.UserID, false)
 	})
 	if err == nil {
+		identityService.record(ctx, caller.UserID, ActionDeviceApproved, deviceID, "")
 		identityService.notifyOwn(ctx, caller.UserID, "device.changed", map[string]any{"id": deviceID, "status": "active"})
 	}
 	return err
@@ -507,6 +553,7 @@ func (identityService *Service) Revoke(ctx context.Context, caller Session, devi
 		return identityService.membershipChanged(transaction, caller.UserID, true)
 	})
 	if err == nil {
+		identityService.record(ctx, caller.UserID, ActionDeviceRemoved, deviceID, "")
 		identityService.dropped(ctx, caller.UserID, revoked)
 	}
 	return err

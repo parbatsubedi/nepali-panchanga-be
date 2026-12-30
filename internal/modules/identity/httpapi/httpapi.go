@@ -2,6 +2,7 @@
 package httpapi
 
 import (
+	"strconv"
 	"strings"
 	"time"
 
@@ -45,7 +46,27 @@ func Require(service *identity.Service, active bool) gin.HandlerFunc {
 	}
 }
 
+// origin keeps where the request came from, for the activity record.
+func origin(ginContext *gin.Context) {
+	ginContext.Request = ginContext.Request.WithContext(identity.WithOrigin(ginContext.Request.Context(),
+		identity.Origin{IP: ginContext.ClientIP(), UserAgent: ginContext.Request.UserAgent()}))
+}
+
+func (handler *Handler) activity(ginContext *gin.Context, query identity.ActivityQuery) {
+	query.Before, _ = strconv.ParseInt(ginContext.Query("before"), 10, 64)
+	entries, err := handler.service.Activity(ginContext.Request.Context(), query)
+	apperr.Write(ginContext, entries, err)
+}
+
 func (handler *Handler) Register(router gin.IRouter) {
+	router = router.Group("", origin)
+	router.GET("/country-codes", func(ginContext *gin.Context) {
+		codes, err := handler.service.CountryCodes(ginContext.Request.Context())
+		apperr.Write(ginContext, codes, err)
+	})
+	router.GET("/me/activity", Require(handler.service, true), func(ginContext *gin.Context) {
+		handler.activity(ginContext, identity.ActivityQuery{UserID: Session(ginContext).UserID})
+	})
 	auth := router.Group("/auth", apperr.NewLimiter(40, time.Minute).PerIP())
 	auth.POST("/username", handler.suggestUsername)
 	auth.POST("/email/start", handler.startEmail)
@@ -56,7 +77,7 @@ func (handler *Handler) Register(router gin.IRouter) {
 	auth.POST("/login", handler.login)
 	auth.POST("/reset-identity", handler.reset)
 	auth.POST("/logout", Require(handler.service, false), func(ginContext *gin.Context) {
-		err := handler.service.Logout(ginContext.Request.Context(), Token(ginContext))
+		err := handler.service.Logout(ginContext.Request.Context(), Token(ginContext), Session(ginContext))
 		if err == nil {
 			handler.service.Events.Disconnect(Session(ginContext).DeviceID)
 		}

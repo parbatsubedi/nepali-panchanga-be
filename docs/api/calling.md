@@ -7,10 +7,11 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 ## Sign up and sign in
 | Method and path | Body | Notes |
 |---|---|---|
+| `GET /country-codes` | | `[{dial_code, iso, name}]`, Nepal first, for the number field |
 | `POST /auth/email/start` | `phone` (+977...), `email` | Sends a code to the email; returns `registration_id`. SMS codes are off for now |
 | `POST /auth/email/verify` | `registration_id, email_code` | Checks the code before the rest is asked for |
 | `POST /auth/username` | `first_name, last_name` | returns a free `username`; ask before registering, the device is signed over it. `PUT /me` renames |
-| `POST /auth/email/register` | `registration_id, email_code, first_name, last_name, username, password, identity_key, device` | 5 wrong tries, 10 minutes. Returns no token: sign in next, with the same device |
+| `POST /auth/email/register` | `registration_id, email_code, first_name, last_name, username, password, identity_key, device` | 5 wrong tries, 10 minutes. Returns no token: sign in next, with the same device. The username is emailed; `user.country_code` is kept beside `user.phone` |
 | `POST /auth/google/register` | `id_token, first_name, last_name, username, identity_key, device` | Google must have verified the email |
 | `POST /auth/challenge` | `device_id` | Returns `nonce` |
 | `POST /auth/login` | (`identifier, password`) or `id_token`, plus (`device_id, signature`) or new `device` | A new device is `pending` |
@@ -18,6 +19,8 @@ On when `DATABASE_URL` is set. Base `/api`, envelope `{success, message, data, e
 | `POST /auth/logout`, `GET /me` | | `me` has `user.role` and `permissions` |
 | `GET /admin/admins` | | administrators only |
 | `PUT /admin/users/:username/role` | `role`: `user` or `admin` | administrators only, not on yourself |
+| `GET /me/activity?before=` | | Your own sign-ins and account changes, 100 a page, kept one year |
+| `GET /admin/activity?username=&before=` | | The same for every account; administrators only |
 | `POST /devices/{id}/approve` | `identity_signature` | From an active device |
 | `DELETE /devices/{id}` | | Forces new keys everywhere |
 

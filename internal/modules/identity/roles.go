@@ -21,11 +21,12 @@ type Permission string
 const (
 	PermissionUploadOfficial Permission = "official:upload"
 	PermissionManageRoles    Permission = "roles:manage"
+	PermissionReadActivity   Permission = "activity:read"
 )
 
 var rolePermissions = map[Role][]Permission{
 	RoleUser:  {},
-	RoleAdmin: {PermissionUploadOfficial, PermissionManageRoles},
+	RoleAdmin: {PermissionUploadOfficial, PermissionManageRoles, PermissionReadActivity},
 }
 
 func (role Role) Can(permission Permission) bool {
@@ -45,13 +46,19 @@ func (identityService *Service) Administrators(ctx context.Context) ([]string, e
 }
 
 // SetRole changes an account's role. It takes effect on the account's next request.
-func (identityService *Service) SetRole(ctx context.Context, username string, role Role) error {
+// by names who did it, for the activity record.
+func (identityService *Service) SetRole(ctx context.Context, username string, role Role, by string) error {
 	if _, known := rolePermissions[role]; !known {
 		return apperr.Invalid("Role must be user or admin")
 	}
-	update := identityService.Database.WithContext(ctx).Exec("UPDATE users SET role = ? WHERE username = ?", role, username)
-	if update.Error == nil && update.RowsAffected == 0 {
+	var user struct{ ID string }
+	ok, err := one(identityService.Database.WithContext(ctx), &user, "UPDATE users SET role = ? WHERE username = ? RETURNING id", role, username)
+	if err != nil {
+		return err
+	}
+	if !ok {
 		return apperr.NotFound()
 	}
-	return update.Error
+	identityService.record(ctx, user.ID, ActionRoleChanged, "", string(role)+" by "+by)
+	return nil
 }
