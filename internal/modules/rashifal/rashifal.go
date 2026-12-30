@@ -179,13 +179,13 @@ func score(weight [count]float64, sign int, samples []Sky) float64 {
 	return good / all
 }
 
-// Fewer than half the houses are favourable for most grahas, so the bar for a
-// favourable period is set below what an even split would suggest.
+// Only about a third of transits are favourable on average, so "mixed" is the
+// band around a third rather than around a half.
 func rate(share float64) int {
 	switch {
-	case share >= .5:
+	case share >= .45:
 		return Good
-	case share >= .3:
+	case share >= .25:
 		return Mixed
 	}
 	return Care
