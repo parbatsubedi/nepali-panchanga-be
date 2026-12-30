@@ -24,7 +24,10 @@ type Handler struct {
 
 func New(cal *calendar.Calendar, svc *panchanga.Service) *Handler { return &Handler{cal, svc} }
 
-func (h *Handler) Register(r gin.IRouter) { r.POST("/kundali", h.cast) }
+func (h *Handler) Register(r gin.IRouter) {
+	r.POST("/kundali", h.cast)
+	r.POST("/kundali/milan", h.milan)
+}
 
 // request gives the birth date as exactly one of ad or bs, and the wall clock
 // time at the place.
@@ -98,6 +101,65 @@ func (h *Handler) cast(c *gin.Context) {
 		Eras patro.Eras   `json:"eras"`
 	}{chart, patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
 		patro.ErasOf(bs.Year, date, chart.LunarMonth)}, map[string]any{
+		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
+	})
+}
+
+// born is one person's birth moment. The Moon is the same from every place, so
+// no coordinates are asked for.
+type born struct {
+	AD       string `json:"ad"`
+	BS       string `json:"bs"`
+	Time     string `json:"time" binding:"required"`
+	Timezone string `json:"tz" binding:"required"`
+}
+
+// moon answers the request itself when the birth cannot be read.
+func (h *Handler) moon(c *gin.Context, in born) (kundali.MoonSign, bool) {
+	date, err := h.date(request{AD: in.AD, BS: in.BS})
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_DATE", "date does not exist or is out of range; use YYYY-MM-DD")
+		return kundali.MoonSign{}, false
+	}
+	clock, err := time.Parse("15:04", in.Time)
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_TIME", "time must be HH:MM")
+		return kundali.MoonSign{}, false
+	}
+	zone, err := time.LoadLocation(in.Timezone)
+	if err != nil || in.Timezone == "Local" {
+		response.Fail(c, http.StatusBadRequest, "INVALID_LOCATION", "unknown timezone")
+		return kundali.MoonSign{}, false
+	}
+	y, m, d := date.Date()
+	moon, err := kundali.CastMoon(c.Request.Context(), h.svc, time.Date(y, m, d, clock.Hour(), clock.Minute(), 0, 0, zone), zone)
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return kundali.MoonSign{}, false
+	}
+	return moon, true
+}
+
+func (h *Handler) milan(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024)
+	var in struct {
+		Groom born `json:"groom" binding:"required"`
+		Bride born `json:"bride" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_REQUEST", "send groom and bride, each with time, tz and one of ad or bs")
+		return
+	}
+	groom, ok := h.moon(c, in.Groom)
+	if !ok {
+		return
+	}
+	bride, ok := h.moon(c, in.Bride)
+	if !ok {
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	response.OK(c, http.StatusOK, "Calculation successful", kundali.Match(groom, bride), map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
 }

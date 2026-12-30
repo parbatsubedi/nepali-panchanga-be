@@ -152,3 +152,28 @@ func TestKundaliInput(t *testing.T) {
 		}
 	}
 }
+
+func TestKundaliMilanInput(t *testing.T) {
+	e, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bs, err := calendar.New(astronomy.NewService(e))
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := server.NewRouter(discard, kundaliapi.New(bs, panchanga.NewService(astronomy.NewService(e))))
+	born := `{"bs":"2052-05-10","time":"06:30","tz":"Asia/Kathmandu"}`
+	for body, want := range map[string]int{
+		`{"groom":` + born + `,"bride":{"ad":"1998-05-05","time":"18:15","tz":"Asia/Kathmandu"}}`: 200,
+		`{"groom":` + born + `}`: 400,
+		`{"groom":` + born + `,"bride":{"bs":"2052-13-01","time":"06:30","tz":"Asia/Kathmandu"}}`: 400,
+		`{"groom":` + born + `,"bride":{"bs":"2052-05-10","time":"6pm","tz":"Asia/Kathmandu"}}`:   400,
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest("POST", "/api/kundali/milan", strings.NewReader(body)))
+		if rec.Code != want {
+			t.Errorf("%s = %d %s, want %d", body, rec.Code, rec.Body, want)
+		}
+	}
+}

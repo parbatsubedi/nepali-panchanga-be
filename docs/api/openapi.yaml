@@ -125,6 +125,22 @@ paths:
       responses:
         "200": { description: "data has birth, lagna, grahas (house, navamsa_rashi, navamsa_house), vara, panchanga at birth, vimshottari, tribhagi, yogini, samvatsara, bs, eras, lunar_month, sunrise, sunset, ishta_kaal, dinaman, udaya (tithi, nakshatra, yoga, next_tithi, next_tithi_paksha, next_nakshatra), nakshatra_bhukta and nakshatra_bhabhoga" }
         "400": { description: bad date, time or location }
+  /kundali/milan:
+    post:
+      summary: Ashtakoota matching of two birth Moons, out of 36 (Surya Siddhanta; dosha cancellations not applied)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [groom, bride]
+              properties:
+                groom: { type: object, description: "time (HH:MM), tz and one of ad or bs" }
+                bride: { type: object, description: as groom }
+      responses:
+        "200": { description: "data has groom and bride (rashi, nakshatra, pada), kootas (name, groom, bride, points, max), total, max, minimum and doshas" }
+        "400": { description: bad date, time or timezone }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant
