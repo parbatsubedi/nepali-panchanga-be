@@ -27,6 +27,7 @@ import (
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
 	patroapi "nepali-panchanga-be/internal/modules/patro/httpapi"
+	rashifalapi "nepali-panchanga-be/internal/modules/rashifal/httpapi"
 	"nepali-panchanga-be/internal/platform/config"
 	"nepali-panchanga-be/internal/platform/logger"
 	"nepali-panchanga-be/internal/platform/server"
@@ -125,6 +126,7 @@ func run() error {
 		panchangaapi.New(days),
 		patroapi.New(bs, patros),
 		kundaliapi.New(bs, days),
+		rashifalapi.New(bs, days),
 		officialapi.New(printed, uploadGuard),
 	}, calls...)...)
 	// Rate limits are per client address, so name the reverse proxy when there is one.

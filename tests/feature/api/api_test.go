@@ -20,6 +20,7 @@ import (
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
 	patroapi "nepali-panchanga-be/internal/modules/patro/httpapi"
+	rashifalapi "nepali-panchanga-be/internal/modules/rashifal/httpapi"
 	"nepali-panchanga-be/internal/platform/server"
 )
 
@@ -174,6 +175,28 @@ func TestKundaliMilanInput(t *testing.T) {
 		router.ServeHTTP(rec, httptest.NewRequest("POST", "/api/kundali/milan", strings.NewReader(body)))
 		if rec.Code != want {
 			t.Errorf("%s = %d %s, want %d", body, rec.Code, rec.Body, want)
+		}
+	}
+}
+
+func TestRashifal(t *testing.T) {
+	e, err := meeus.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bs, err := calendar.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := server.NewRouter(discard, rashifalapi.New(bs, panchanga.NewService(astronomy.NewService(e))))
+	for query, want := range map[string]int{
+		"": 200, "?period=month&bs=2083-09-15": 200, "?period=year&bs=2083-01-01": 200,
+		"?period=week": 400, "?bs=2083-13-01": 400, "?bs=1800-01-01": 400,
+	} {
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, httptest.NewRequest("GET", "/api/rashifal"+query, nil))
+		if rec.Code != want || (want == 200 && strings.Count(rec.Body.String(), `"factors"`) != 12) {
+			t.Errorf("%q = %d %.200s, want %d", query, rec.Code, rec.Body, want)
 		}
 	}
 }

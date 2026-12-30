@@ -141,6 +141,15 @@ paths:
       responses:
         "200": { description: "data has groom and bride (rashi, nakshatra, pada), kootas (name, groom, bride, points, max), total, max, minimum and doshas" }
         "400": { description: bad date, time or timezone }
+  /rashifal:
+    get:
+      summary: Gochar rating of the twelve Moon signs for a day, BS month or BS year (rule-based, Kathmandu; not a forecast)
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [day, month, year] }, description: default day }
+        - { name: bs, in: query, schema: { type: string }, description: BS date in the period; default today }
+      responses:
+        "200": { description: "data has period, year, month, day, month_name and signs (rashi, rating, text, factors of graha, house, good)" }
+        "400": { description: bad period or date }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant

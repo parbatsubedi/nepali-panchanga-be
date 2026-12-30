@@ -2620,6 +2620,28 @@
           "response": []
         },
         {
+          "name": "Rashifal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rashifal?period=day",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rashifal"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "day"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Kundali milan",
           "request": {
             "method": "POST",

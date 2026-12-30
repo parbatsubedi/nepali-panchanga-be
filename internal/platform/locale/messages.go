@@ -56,6 +56,7 @@ var patterns = []struct {
 }
 
 var messages = map[string]string{
+	"period must be day, month or year":                            "अवधि day, month वा year हुनुपर्छ",
 	"send groom and bride, each with time, tz and one of ad or bs": "वर र वधू दुवैको समय, समय क्षेत्र र ई.सं. वा वि.सं. मिति पठाउनुहोस्",
 	"locations":                 "स्थानहरू",
 	"something went wrong":      "केही बिग्रियो",
