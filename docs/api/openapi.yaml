@@ -265,6 +265,14 @@ paths:
           description: Bad input (INVALID)
         '429':
           description: RATE_LIMITED
+  /country-codes:
+    get:
+      tags:
+      - Sign up and sign in
+      summary: Calling codes for the number field, Nepal first
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
   /auth/email/start:
     post:
       tags:
@@ -1022,6 +1030,51 @@ paths:
           description: FORBIDDEN or DEVICE_PENDING
         '404':
           description: NOT_FOUND (also when you are not a member)
+  /me/activity:
+    get:
+      tags:
+      - Sign up and sign in
+      summary: Your own activity, newest first
+      security:
+      - session: []
+      parameters:
+      - name: before
+        in: query
+        description: id of the oldest entry already seen; 100 entries a page
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
+  /admin/activity:
+    get:
+      tags:
+      - Administration
+      summary: Activity of all accounts, newest first
+      security:
+      - session: []
+      parameters:
+      - name: username
+        in: query
+        description: only this account
+        schema:
+          type: string
+      - name: before
+        in: query
+        description: id of the oldest entry already seen; 100 entries a page
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Success; the envelope is {success, message, data}
+        '401':
+          description: 'UNAUTHORIZED: sign in again'
+        '403':
+          description: FORBIDDEN or DEVICE_PENDING
   /admin/admins:
     get:
       tags:

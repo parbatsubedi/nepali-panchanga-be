@@ -80,6 +80,10 @@ func (identityService *Service) Rename(ctx context.Context, userID string, name 
 	if err != nil {
 		return err
 	}
-	return identityService.Database.WithContext(ctx).Exec("UPDATE users SET first_name = ?, last_name = ? WHERE id = ?",
+	err = identityService.Database.WithContext(ctx).Exec("UPDATE users SET first_name = ?, last_name = ? WHERE id = ?",
 		name.FirstName, name.LastName, userID).Error
+	if err == nil {
+		identityService.record(ctx, userID, ActionNameChanged, "", "")
+	}
+	return err
 }

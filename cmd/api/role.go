@@ -30,7 +30,7 @@ func setRole(arguments []string) error {
 		return err
 	}
 	accounts := calling.New(connection, appConfig).Accounts
-	if err := accounts.SetRole(ctx, arguments[0], identity.Role(arguments[1])); err != nil {
+	if err := accounts.SetRole(ctx, arguments[0], identity.Role(arguments[1]), "the server"); err != nil {
 		return fmt.Errorf("set role of %q: %w", arguments[0], err)
 	}
 	fmt.Printf("%s is now %s\n", arguments[0], arguments[1])

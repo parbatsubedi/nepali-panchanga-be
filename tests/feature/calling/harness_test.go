@@ -47,6 +47,8 @@ import (
 type outbox struct {
 	mutex sync.Mutex
 	last  map[string]string
+	// usernames told to new accounts, by address; they are sent in the background.
+	welcomed map[string]string
 }
 
 var sixDigits = regexp.MustCompile(`[0-9]{6}`)
@@ -57,6 +59,12 @@ func (box *outbox) put(to, body string) {
 	box.last[to] = sixDigits.FindString(body)
 }
 func (box *outbox) Email(_ context.Context, to string, message notify.Message) error {
+	if message.Subject == "Registration successful" {
+		box.mutex.Lock()
+		defer box.mutex.Unlock()
+		box.welcomed[to] = message.Text
+		return nil
+	}
 	box.put(to, message.Text)
 	return nil
 }
@@ -108,7 +116,7 @@ func newWorld(t *testing.T) *world {
 	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
 		t.Fatal(err)
 	}
-	testWorld := &world{t: t, database: connection, mail: &outbox{last: map[string]string{}}, google: fakeGoogle{}}
+	testWorld := &world{t: t, database: connection, mail: &outbox{last: map[string]string{}, welcomed: map[string]string{}}, google: fakeGoogle{}}
 	media := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if strings.HasSuffix(request.URL.Path, "/RemoveParticipant") {
 			var removal struct{ Identity string }

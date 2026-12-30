@@ -27,6 +27,9 @@ func (handler *Handler) registerRoles(router gin.IRouter) {
 		apperr.Write(ginContext, usernames, err)
 	})
 	admin.PUT("/users/:username/role", handler.setRole)
+	router.GET("/admin/activity", Permit(handler.service, identity.PermissionReadActivity), func(ginContext *gin.Context) {
+		handler.activity(ginContext, identity.ActivityQuery{Username: ginContext.Query("username")})
+	})
 }
 
 func (handler *Handler) setRole(ginContext *gin.Context) {
@@ -42,5 +45,5 @@ func (handler *Handler) setRole(ginContext *gin.Context) {
 		apperr.Write(ginContext, nil, apperr.Forbidden("Another administrator has to change your role"))
 		return
 	}
-	apperr.Write(ginContext, nil, handler.service.SetRole(ginContext.Request.Context(), username, request.Role))
+	apperr.Write(ginContext, nil, handler.service.SetRole(ginContext.Request.Context(), username, request.Role, Session(ginContext).Username))
 }

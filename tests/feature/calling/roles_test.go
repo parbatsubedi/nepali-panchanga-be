@@ -26,11 +26,11 @@ func TestRoles(t *testing.T) {
 	testWorld.do(ram.token, "GET", "/admin/admins", nil, 403, nil)
 
 	// The first administrator is made on the server, not through the API.
-	if err := testWorld.application.Accounts.SetRole(context.Background(), "ram", identity.RoleAdmin); err != nil {
+	if err := testWorld.application.Accounts.SetRole(context.Background(), "ram", identity.RoleAdmin, "test"); err != nil {
 		t.Fatal(err)
 	}
 	testWorld.do(ram.token, "GET", "/me", nil, 200, &account)
-	if len(account.Permissions) != 2 {
+	if len(account.Permissions) != 3 {
 		t.Fatal(account.Permissions)
 	}
 	testWorld.do(ram.token, "PUT", "/admin/users/sita/role", gin.H{"role": "owner"}, 400, nil)

@@ -48,10 +48,38 @@ func CodeEmail(lang, code string, lives time.Duration) (Message, error) {
 	if err := codeTemplate.Execute(&html, struct {
 		codeWords
 		Code string
-	}{words, code}); err != nil {
+		Wide bool
+	}{words, code, false}); err != nil {
 		return Message{}, err
 	}
 	text := strings.Join([]string{words.Heading, words.Intro, code, words.Expires, words.Ignore, words.Brand}, "\n\n")
+	return Message{Subject: words.Subject, Text: text, HTML: html.String()}, nil
+}
+
+var welcomeLanguages = map[string]codeWords{
+	"en": {Lang: "en", Subject: "Registration successful", Brand: "Nepali Panchanga", Heading: "Registration successful",
+		Intro: "Your account is ready. This is your username.", Expires: "Sign in with it, or with your mobile number.",
+		Ignore: "If you did not create this account, you can ignore this email."},
+	"ne": {Lang: "ne", Subject: "दर्ता सफल भयो", Brand: "नेपाली पञ्चाङ्ग", Heading: "दर्ता सफल भयो",
+		Intro: "तपाईंको खाता तयार छ। तपाईंको प्रयोगकर्ता नाम यो हो।", Expires: "यो नाम वा मोबाइल नम्बरले साइन इन गर्नुहोस्।",
+		Ignore: "तपाईंले यो खाता बनाउनुभएको होइन भने यो इमेल बेवास्ता गर्नुहोस्।"},
+}
+
+// WelcomeEmail tells a new account its username, in "en" or "ne".
+func WelcomeEmail(lang, username string) (Message, error) {
+	words, ok := welcomeLanguages[lang]
+	if !ok {
+		words = welcomeLanguages["en"]
+	}
+	var html bytes.Buffer
+	if err := codeTemplate.Execute(&html, struct {
+		codeWords
+		Code string
+		Wide bool
+	}{words, username, true}); err != nil {
+		return Message{}, err
+	}
+	text := strings.Join([]string{words.Heading, words.Intro, username, words.Expires, words.Ignore, words.Brand}, "\n\n")
 	return Message{Subject: words.Subject, Text: text, HTML: html.String()}, nil
 }
 
