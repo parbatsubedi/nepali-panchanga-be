@@ -164,6 +164,14 @@ paths:
       summary: Gotras with pravar and surnames (a community list, not verified)
       responses:
         "200": { description: "data is a list of name, name_ne, pravar and surnames; meta has source and verified (false)" }
+  /sait:
+    get:
+      summary: Fit days (जुरेका दिन) of a BS year, for Kathmandu
+      parameters:
+        - { name: year, in: query, required: false, schema: { type: integer }, description: BS year; the current one if left out }
+      responses:
+        "200": { description: "data has year and occasions (id, name, name_ne, calculated, months of month, name, name_ne, days). agni and rudri are calculated for any year; the others are published lists, given only for a year on record. meta has sources and verified (false)" }
+        "400": { description: INVALID_DATE or DATE_OUT_OF_RANGE }
   /panchanga/at:
     get:
       summary: Panchanga in force at an instant
