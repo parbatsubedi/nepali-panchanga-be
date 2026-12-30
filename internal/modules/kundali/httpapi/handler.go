@@ -1,9 +1,13 @@
 // Package httpapi exposes the birth chart over HTTP. It takes the birth details
 // in the request body so that they stay out of access logs.
+// What was typed is kept in the database; the chart is not.
 package httpapi
 
 import (
+	"context"
+	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -17,21 +21,38 @@ import (
 	"nepali-panchanga-be/internal/platform/response"
 )
 
+// Recorder keeps who asked for a chart.
+type Recorder interface {
+	Record(ctx context.Context, request kundali.Request) error
+}
+
 type Handler struct {
 	cal *calendar.Calendar
 	svc *panchanga.Service
+	// Records is nil without a database, and then nothing is kept.
+	Records Recorder
 }
 
-func New(cal *calendar.Calendar, svc *panchanga.Service) *Handler { return &Handler{cal, svc} }
+func New(cal *calendar.Calendar, svc *panchanga.Service) *Handler {
+	return &Handler{cal: cal, svc: svc}
+}
 
 func (h *Handler) Register(r gin.IRouter) {
 	r.POST("/kundali", h.cast)
 	r.POST("/kundali/milan", h.milan)
 }
 
+// person is who the chart is for, as typed. It is kept with the request.
+type person struct {
+	FullName   string `json:"full_name" binding:"max=120"`
+	FatherName string `json:"father_name" binding:"max=120"`
+	BirthPlace string `json:"birth_place" binding:"max=200"`
+}
+
 // request gives the birth date as exactly one of ad or bs, and the wall clock
 // time at the place.
 type request struct {
+	person
 	AD       string   `json:"ad"`
 	BS       string   `json:"bs"`
 	Time     string   `json:"time" binding:"required"`
@@ -59,7 +80,8 @@ func (h *Handler) date(in request) (time.Time, error) {
 }
 
 func (h *Handler) cast(c *gin.Context) {
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1024)
+	// Names in Devanagari are three bytes a letter.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 4096)
 	var in request
 	if err := c.ShouldBindJSON(&in); err != nil {
 		response.Fail(c, http.StatusBadRequest, "INVALID_REQUEST", "send time, lat, lon, tz and one of ad or bs")
@@ -93,6 +115,7 @@ func (h *Handler) cast(c *gin.Context) {
 		response.Fail(c, http.StatusBadRequest, "DATE_OUT_OF_RANGE", calendar.ErrOutOfRange.Error())
 		return
 	}
+	h.record(c.Request.Context(), in, date)
 	c.Header("Cache-Control", "no-store")
 	n := calendar.MonthNames[bs.Month-1]
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
@@ -103,6 +126,21 @@ func (h *Handler) cast(c *gin.Context) {
 		patro.ErasOf(bs.Year, date, chart.LunarMonth)}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
+}
+
+// record keeps the request. A failure is logged and the reader still gets the chart.
+func (h *Handler) record(ctx context.Context, in request, date time.Time) {
+	if h.Records == nil {
+		return
+	}
+	err := h.Records.Record(ctx, kundali.Request{
+		FullName: strings.TrimSpace(in.FullName), FatherName: strings.TrimSpace(in.FatherName),
+		BirthPlace: strings.TrimSpace(in.BirthPlace), BirthDate: date, BirthTime: in.Time,
+		Latitude: *in.Lat, Longitude: *in.Lon, Timezone: in.Timezone,
+	})
+	if err != nil {
+		slog.ErrorContext(ctx, "keep kundali request", "error", err)
+	}
 }
 
 // born is one person's birth moment. The Moon is the same from every place, so

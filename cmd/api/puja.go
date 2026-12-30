@@ -20,6 +20,8 @@ import (
 	"nepali-panchanga-be/internal/modules/identity"
 	identityapi "nepali-panchanga-be/internal/modules/identity/httpapi"
 	keysapi "nepali-panchanga-be/internal/modules/keys/httpapi"
+	kundaliapi "nepali-panchanga-be/internal/modules/kundali/httpapi"
+	kundalistore "nepali-panchanga-be/internal/modules/kundali/store"
 	"nepali-panchanga-be/internal/modules/location"
 	locationapi "nepali-panchanga-be/internal/modules/location/httpapi"
 	pujaapi "nepali-panchanga-be/internal/modules/puja/httpapi"
@@ -32,7 +34,7 @@ import (
 // callingModules returns everything that needs the database (accounts, messaging,
 // calls, places) and who may upload the official panchanga; none of it without one, so that the patro API
 // still runs on its own.
-func callingModules(ctx context.Context, appConfig config.Config) ([]server.Module, gin.HandlerFunc, func(), error) {
+func callingModules(ctx context.Context, appConfig config.Config, kundalis *kundaliapi.Handler) ([]server.Module, gin.HandlerFunc, func(), error) {
 	if appConfig.DatabaseURL == "" {
 		slog.Info("DATABASE_URL not set: accounts, messaging and calls are off")
 		return nil, nil, func() {}, nil
@@ -49,6 +51,7 @@ func callingModules(ctx context.Context, appConfig config.Config) ([]server.Modu
 	if err := database.Migrate(ctx, connection, migrations.Files); err != nil {
 		return nil, nil, nil, err
 	}
+	kundalis.Records = kundalistore.New(connection)
 	application := calling.New(connection, appConfig)
 	// A named file that is not there leaves notifications off rather than failing.
 	if _, missing := os.Stat(appConfig.FirebaseCredentials); appConfig.FirebaseCredentials != "" && errors.Is(missing, fs.ErrNotExist) {

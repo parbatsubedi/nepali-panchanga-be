@@ -116,7 +116,8 @@ func run() error {
 	printed := official.NewService(cfg.DataDir, bs, expected)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	calls, uploadGuard, closeCalls, err := callingModules(ctx, cfg)
+	kundalis := kundaliapi.New(bs, days)
+	calls, uploadGuard, closeCalls, err := callingModules(ctx, cfg, kundalis)
 	if err != nil {
 		return err
 	}
@@ -125,7 +126,7 @@ func run() error {
 		httpapi.New(astro),
 		panchangaapi.New(days),
 		patroapi.New(bs, patros),
-		kundaliapi.New(bs, days),
+		kundalis,
 		rashifalapi.New(bs, days),
 		officialapi.New(printed, uploadGuard),
 	}, calls...)...)
