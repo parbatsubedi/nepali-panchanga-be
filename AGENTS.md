@@ -60,6 +60,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Email validity and disposable list, email/SMS, Google tokens | `internal/platform/{mailcheck,notify,google}` | C |
 | Database, migrations | `internal/platform/database`, `migrations/` | C |
 | API and encryption protocol | `docs/api/calling.md`, `docs/security/e2ee.md` | C |
+| Calling, real-time and WSS technology list | `docs/realtime.md` | C |
 
 - Language (`Accept-Language: ne|en`): `internal/platform/locale` — add every new API message to `messages.go` (a test enforces it). Nginx: `deploy/nginx/`.
 
