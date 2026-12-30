@@ -64,6 +64,7 @@ type Day struct {
 	Moonrise    *time.Time `json:"moonrise"`
 	Moonset     *time.Time `json:"moonset"`
 	Elements    Elements   `json:"elements"`
+	Timings     Timings    `json:"timings"`
 	Longitudes  Longitudes `json:"longitudes_at_sunrise"` // of the method
 	Degrees     Degrees    `json:"degrees_at_sunrise"`    // drik
 	// TithiTimeline is every drik tithi from sunrise to the next sunrise,
@@ -132,6 +133,7 @@ func (s *Service) Day(ctx context.Context, date time.Time, loc Location) (Day, e
 	}
 	out.NextSunrise = nextSunrise.In(loc.Zone)
 	out.Degrees = DegreesOf(out.AtSunrise)
+	out.Timings = TimingsOf(start.Weekday(), out.Sunrise, out.Sunset, out.NextSunrise)
 	out.Grahas = graha.Positions(astronomy.JDE(sunrise), s.e.astro.AtJDE)
 	if out.TithiTimeline, err = s.tithiTimeline(sunrise, nextSunrise, loc.Zone); err != nil {
 		return Day{}, err

@@ -15,6 +15,7 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 - Civil date and astronomical instant are distinct types; store instants in UTC.
 - Udaya tithi, tithi at an instant and tithi at midnight are never interchanged.
 - Calculation profiles and month rules are immutable and versioned.
+- Rahu Kaal, Abhijit and Choghadiya follow customary weekday tables, not a primary source.
 - Nepali patro elements default to Surya Siddhanta with bija; drik is optional.
 - Do not claim a generic ephemeris reproduces official Nepali Panchanga.
 - Check licenses of ephemeris code and calendar data before use.

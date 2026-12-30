@@ -26,6 +26,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Tithi / nakshatra and pada / yoga / karana / rashi | `internal/modules/{tithi,nakshatra,yoga,karana,rashi}` | B2 |
 | Day composition, vara, method, lunar month | `internal/modules/panchanga/{service,method,names}.go` | B2 |
 | Sunrise, sunset, moonrise, moonset | `internal/modules/panchanga/riseset.go` | B2 |
+| Rahu Kaal, Abhijit, Choghadiya (`timings` in the day) | `internal/modules/panchanga/timings.go` | - |
 | Day and instant endpoints | `internal/modules/panchanga/httpapi` | B2 |
 | Surya Siddhanta longitudes | `internal/modules/astronomy/suryasiddhanta` | B6 |
 | Method choice (surya default, drik) | `internal/modules/panchanga/method.go` | B6 |

@@ -92,6 +92,12 @@ paths:
                       moonrise: { type: string, format: date-time, nullable: true }
                       moonset: { type: string, format: date-time, nullable: true }
                       elements: { $ref: "#/components/schemas/Elements" }
+                      timings:
+                        type: object
+                        description: >
+                          Customary weekday divisions of sunrise to sunset. rahu_kaal {start, end};
+                          abhijit {start, end, avoided (Wednesday)}; choghadiya {day, night}, eight
+                          each of {id, name, name_ne, quality (good, neutral, bad), start, end}.
                       degrees_at_sunrise: { $ref: "#/components/schemas/Degrees" }
         "400": { description: INVALID_DATE, INVALID_LOCATION or DATE_OUT_OF_RANGE }
   /graha:
