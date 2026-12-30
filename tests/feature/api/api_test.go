@@ -158,7 +158,7 @@ func TestKundaliMilanInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bs, err := calendar.New(astronomy.NewService(e))
+	bs, err := calendar.New()
 	if err != nil {
 		t.Fatal(err)
 	}
