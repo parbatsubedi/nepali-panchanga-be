@@ -18,6 +18,7 @@ import (
 const (
 	RequestIDHeader = "X-Request-ID"
 	requestIDKey    = "request_id"
+	maxDeviceLength = 200
 )
 
 var validRequestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
@@ -48,7 +49,9 @@ func AccessLog(log *slog.Logger) gin.HandlerFunc {
 			"method", c.Request.Method,
 			"route", c.FullPath(),
 			"status", c.Writer.Status(),
-			"duration_ms", time.Since(start).Milliseconds()}
+			"ip", c.ClientIP(),
+			"device", device(c.Request.UserAgent()),
+			"duration_ms", float64(time.Since(start).Microseconds()) / 1000}
 		if code := c.GetString(apperr.CodeKey); code != "" {
 			fields = append(fields, "error_code", code)
 		}
@@ -57,6 +60,11 @@ func AccessLog(log *slog.Logger) gin.HandlerFunc {
 		}
 		log.Log(c.Request.Context(), level, "request", fields...)
 	}
+}
+
+// device is the client's User-Agent, cut short because the caller chooses it.
+func device(userAgent string) string {
+	return userAgent[:min(len(userAgent), maxDeviceLength)]
 }
 
 // Recover turns a panic into a safe 500 response.

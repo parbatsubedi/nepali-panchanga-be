@@ -77,7 +77,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 - Capacity limits and scaling ladder: `docs/project/scaling.md` (`DB_MAX_CONNS`, `WS_MAX_SOCKETS`)
 - API docs: `docs/api/` (OpenAPI, Postman, `inbox-flow.md`); test keys for Postman: `cmd/devkeys`
 - Secrets in `.env` are sealed: `make encrypt`; read one with `make show name=X`; start with `make up|tunnel|run`, not bare compose (`internal/platform/sealed`, `cmd/api/secrets.go`; key in `~/.config/nepali-panchanga/`)
-- Logs: JSON, one line per request with error code and cause; saved to `storage/logs/api.log`
+- Logs: JSON, one line per request with client IP, device (User-Agent), error code and cause; saved to `storage/logs/api.log`
 - Public address: `make tunnel` (ngrok + `deploy/tunnel/nginx.conf`; `NGROK_AUTHTOKEN`, `NGROK_DOMAIN` in `.env`)
 - Uploads: administrators only (needs accounts); data in `DATA_DIR` (Docker volume `data`); needs `poppler-utils`
 
