@@ -109,7 +109,7 @@ paths:
         - { name: lon, in: query, schema: { type: number } }
         - { name: tz, in: query, schema: { type: string } }
       responses:
-        "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
+        "200": { description: "data has instant, lagna and grahas (Sun and Moon by the Surya Siddhanta, others modern; sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
         "400": { description: bad instant, location or year }
   /lagna:
     get:
@@ -124,7 +124,7 @@ paths:
         "400": { description: "bad date or location" }
   /kundali:
     post:
-      summary: Birth chart (modern grahas and lagna, Surya Siddhanta panchanga and dashas, whole-sign houses, navamsa; no interpretation)
+      summary: Birth chart (Surya Siddhanta Sun, Moon, panchanga and dashas, modern other grahas and lagna, whole-sign houses, navamsa; no interpretation)
       requestBody:
         required: true
         content:
