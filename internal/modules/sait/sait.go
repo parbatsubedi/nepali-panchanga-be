@@ -1,10 +1,9 @@
 // Package sait finds the days a panchanga lists as fit for an occasion (जुरेका दिन).
 //
-// Agni and Rudri are calculated. Their rules are the classical Agni vaas and
-// Shiva vaas; which remainders count and how long a planet blocks were fitted
-// to the lists published for BS 2083 and checked against BS 2082 (about 85%
-// agreement). The other occasions are not calculated: only the published list
-// of a year is given.
+// Every list is calculated. Agni and Rudri follow the classical Agni vaas and
+// Shiva vaas and reproduce about 85 per cent of a published panchanga. The
+// ceremonies (see Ceremonies) reproduce less, some far less, so each carries
+// its own figure and the published list is given beside it where one is on record.
 package sait
 
 import (
@@ -15,10 +14,17 @@ import (
 )
 
 // Sources of the published lists.
-var Sources = []string{"https://neppatro.com/sait", "https://www.merojyotish.com/muhurat.html"}
+var Sources = []string{"https://www.hamropatro.com/en/sahit", "https://neppatro.com/sait", "https://www.merojyotish.com/muhurat.html"}
 
 // Margin is how many days before the first day Blocked must see, and after the last.
 const Margin = 5
+
+// Nakshatra is one the Moon is in during a day.
+type Nakshatra struct {
+	ID int
+	// Hours of it between sunrise and the next sunrise, and between sunrise and sunset.
+	Hours, DayHours float64
+}
 
 // Sky is what the rules read of one day, taken at sunrise.
 type Sky struct {
@@ -29,6 +35,12 @@ type Sky struct {
 	// Degrees from the Sun.
 	Jupiter, Venus  float64
 	VenusRetrograde bool
+
+	Month      int  // BS
+	Sankranti  bool // the first or last day of a BS month
+	Yoga       int
+	Nakshatras []Nakshatra
+	Planets    [9]int // the nakshatra each graha is in, Surya first
 }
 
 // Blocked marks the days on which no ceremony is listed: the extra month, Pitri

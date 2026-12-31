@@ -24,16 +24,18 @@ type Month struct {
 	Month  int    `json:"month"`
 	Name   string `json:"name"`
 	NameNE string `json:"name_ne"`
-	Days   []int  `json:"days"`
+	Days   []int  `json:"days"` // calculated
+	// Published is the same month in a published panchanga, when one is on record.
+	Published []int `json:"published,omitempty"`
 }
 
 type Occasion struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	NameNE string `json:"name_ne"`
-	// Calculated is false for a list copied from a published panchanga.
-	Calculated bool    `json:"calculated"`
-	Months     []Month `json:"months"`
+	// Agreement is how much of a published panchanga the rules reproduce, in per cent.
+	Agreement int     `json:"agreement"`
+	Months    []Month `json:"months"`
 }
 
 type Year struct {
@@ -41,21 +43,25 @@ type Year struct {
 	Occasions []Occasion `json:"occasions"`
 }
 
-var calculated = []struct {
-	id, name, ne string
-	fits         func(sait.Sky) bool
-}{
-	{"agni", "Agni (homa)", "अग्नि जुरेको (होम)", sait.Agni},
-	{"rudri", "Rudri", "रुद्री जुरेको", sait.Rudri},
+var names = map[string][2]string{
+	"agni": {"Agni (homa)", "अग्नि जुरेको (होम)"}, "rudri": {"Rudri", "रुद्री जुरेको"},
+	"vivah": {"Marriage", "विवाह"}, "bratabandha": {"Bratabandha", "व्रतबन्ध"}, "pasni": {"Rice feeding (Pasni)", "पास्नी"},
+	"griha_pravesh": {"House entering", "गृह प्रवेश"}, "griharambha": {"House foundation", "गृहारम्भ"},
+	"business": {"Opening a shop", "पसल खोल्ने"},
 }
 
-var published = []struct{ id, name, ne string }{
-	{"vivah", "Marriage", "विवाह"},
-	{"bratabandha", "Bratabandha", "व्रतबन्ध"},
-	{"pasni", "Rice feeding (Pasni)", "पास्नी"},
-	{"griha_pravesh", "House entering", "गृह प्रवेश"},
-	{"griharambha", "House foundation", "गृहारम्भ"},
-	{"business", "Opening a shop", "पसल खोल्ने"},
+type rule struct {
+	id        string
+	agreement int
+	fits      func(sait.Sky) bool
+}
+
+func rules() []rule {
+	out := []rule{{"agni", 89, sait.Agni}, {"rudri", 85, sait.Rudri}}
+	for _, c := range sait.Ceremonies {
+		out = append(out, rule{c.ID, c.Agreement, c.Fits})
+	}
+	return out
 }
 
 type Handler struct {
@@ -153,35 +159,30 @@ func (h *Handler) year(ctx context.Context, year int) (Year, error) {
 			days = days[:sait.Margin]
 		}
 		for _, day := range days {
-			skies, dates = append(skies, sky(day)), append(dates, day.BS.Date)
+			s := sky(day)
+			s.Sankranti = day.BS.Day == 1 || day.BS.Day == month.Length
+			skies, dates = append(skies, s), append(dates, day.BS.Date)
 		}
 	}
 
 	blocked := sait.Blocked(skies)
 	out := Year{Year: year}
-	add := func(id, name, ne string, isCalculated bool, days map[int][]int) {
-		occasion := Occasion{ID: id, Name: name, NameNE: ne, Calculated: isCalculated}
-		for m := 1; m <= 12; m++ {
-			if len(days[m]) > 0 {
-				n := calendar.MonthNames[m-1]
-				occasion.Months = append(occasion.Months, Month{m, n[0], n[1], days[m]})
-			}
-		}
-		out.Occasions = append(out.Occasions, occasion)
-	}
-	for _, rule := range calculated {
+	for _, r := range rules() {
 		days := map[int][]int{}
 		for i, s := range skies {
-			if dates[i].Year == year && !blocked[i] && rule.fits(s) {
+			if dates[i].Year == year && !blocked[i] && r.fits(s) {
 				days[dates[i].Month] = append(days[dates[i].Month], dates[i].Day)
 			}
 		}
-		add(rule.id, rule.name, rule.ne, true, days)
-	}
-	for _, list := range published {
-		if days := sait.Published(year, list.id); days != nil {
-			add(list.id, list.name, list.ne, false, days)
+		published := sait.Published(year, r.id)
+		occasion := Occasion{ID: r.id, Name: names[r.id][0], NameNE: names[r.id][1], Agreement: r.agreement, Months: []Month{}}
+		for m := 1; m <= 12; m++ {
+			if len(days[m]) > 0 || len(published[m]) > 0 {
+				n := calendar.MonthNames[m-1]
+				occasion.Months = append(occasion.Months, Month{m, n[0], n[1], append([]int{}, days[m]...), published[m]})
+			}
 		}
+		out.Occasions = append(out.Occasions, occasion)
 	}
 	h.done[year] = out
 	return out, nil
@@ -190,14 +191,32 @@ func (h *Handler) year(ctx context.Context, year int) (Year, error) {
 func sky(day patro.Day) sait.Sky {
 	longitude := map[int]float64{}
 	retrograde := map[int]bool{}
+	var planets [9]int
 	for _, g := range day.Panchanga.Grahas {
 		longitude[g.ID], retrograde[g.ID] = g.Longitude, g.Retrograde
+		planets[g.ID-1] = g.Nakshatra.ID
 	}
 	const sun, jupiter, venus = 1, 5, 6
 	from := func(id int) float64 { return math.Remainder(longitude[id]-longitude[sun], 360) }
+	p := day.Panchanga
+	var nakshatras []sait.Nakshatra
+	for _, n := range p.Elements.Nakshatra {
+		until := func(end time.Time) float64 {
+			start := n.Start
+			if start.Before(p.Sunrise) {
+				start = p.Sunrise
+			}
+			if n.End.Before(end) {
+				end = n.End
+			}
+			return end.Sub(start).Hours()
+		}
+		nakshatras = append(nakshatras, sait.Nakshatra{ID: n.ID, Hours: until(p.NextSunrise), DayHours: until(p.Sunset)})
+	}
 	return sait.Sky{
-		Tithi: day.Panchanga.Elements.Tithi[0].ID, Vara: day.Panchanga.Vara.ID,
+		Tithi: p.Elements.Tithi[0].ID, Vara: p.Vara.ID,
 		LunarMonth: day.LunarMonth.ID, Adhik: day.LunarMonth.Adhik,
 		Jupiter: from(jupiter), Venus: from(venus), VenusRetrograde: retrograde[venus],
+		Month: day.BS.Month, Yoga: p.Elements.Yoga[0].ID, Nakshatras: nakshatras, Planets: planets,
 	}
 }
