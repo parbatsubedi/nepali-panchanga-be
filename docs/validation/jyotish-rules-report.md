@@ -20,3 +20,23 @@ None of them is a primary edition, so "agrees" means agrees with that page, not 
 - Shadbala and bhava bala as a whole: no worked example chart was found to compare against.
 - Karaka, avastha, dignity, vargas; dosha rules; the eight newer muhurta rules.
 - All reading, question, dasha, patrika, dream and mole wording (our own).
+
+## One birth against the owner's reference app (2026-12-31)
+
+2056-12-25 23:56, Budhanilkantha. The app is a third party, so a difference shows something to
+settle against a printed patro, not which side is right.
+
+**Agrees:** Surya Siddhanta Moon (Vrisha 2°42'), bhayat and bhabhoga, Vimshottari balance, Yogini,
+Tribhagi (after the fix), Nepal Sambat, samvatsara, karaka method, avastha and dignity rules,
+ghat tithi, weekday, nakshatra and moon sign.
+
+**Differs:**
+- Graha positions: ours are drik, theirs are not (ayanamsa 24°36'). Moon 3°52' against 2°42', Mars
+  and Venus about 1°15' apart, Budha in Kumbha against Meena.
+- Because of that our chart and china give Krittika pada 3, syllable उ; theirs pada 2, ई. **Ours is
+  also inconsistent with itself:** pada and rashi come from the drik Moon, bhayat and dashas from
+  Surya Siddhanta.
+- Tithi, nakshatra and yoga end times: about 20 minutes apart. Cause not found.
+- Shaka year in Chaitra: ours 1921 (turns over on 1 Baisakh), theirs 1922.
+- Ghat yoga, karana, prahar: theirs व्यतीपात, बालव, 2 for Vrisha; ours (one source) शुक्ल, शकुनि, 4.
+- Shadbala and bhava bala order, lucky numbers and colours: differ. Not explained.
