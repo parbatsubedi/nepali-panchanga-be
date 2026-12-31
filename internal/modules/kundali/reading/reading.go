@@ -146,9 +146,14 @@ func Of(k kundali.Kundali, a kundali.Analysis, today []kundali.Graha) Reading {
 	}
 	favour := func(grahas []int) Favour {
 		join := func(part int) string {
+			// Two grahas may share a colour, so each is named once.
 			var all []string
 			for _, g := range grahas {
-				all = append(all, text.Grahas[g][part])
+				for _, one := range strings.Split(text.Grahas[g][part], ", ") {
+					if !slices.Contains(all, one) {
+						all = append(all, one)
+					}
+				}
 			}
 			return strings.Join(all, ", ")
 		}

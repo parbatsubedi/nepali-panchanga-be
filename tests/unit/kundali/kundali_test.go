@@ -167,10 +167,18 @@ func TestOtherDashas(t *testing.T) {
 	if y[0].EN != "Bhramari" || math.Abs(years(y[0])-2) > 1e-6 || y[1].EN != "Bhadrika" {
 		t.Errorf("yogini %s %v then %s", y[0].EN, years(y[0]), y[1].EN)
 	}
-	// Krittika (3): Sun, a third of six years.
+	// Krittika (3): Sun, two thirds of six years. The fourth period, Rahu, then
+	// runs from 15 years 4 months to 27 years 4 months, and a round is 80 years.
 	tr := kundali.Tribhagi(2, birth)
-	if tr[0].EN != "Surya" || math.Abs(years(tr[0])-2) > 1e-6 {
+	if tr[0].EN != "Surya" || math.Abs(years(tr[0])-4) > 1e-6 {
 		t.Errorf("tribhagi %s %v", tr[0].EN, years(tr[0]))
+	}
+	age := func(at time.Time) float64 { return at.Sub(birth).Hours() / 24 / 365.25 }
+	if tr[3].EN != "Rahu" || math.Abs(age(tr[3].Start)-15-1.0/3) > 1e-6 || math.Abs(age(tr[3].End)-27-1.0/3) > 1e-6 {
+		t.Errorf("tribhagi %s from %v to %v", tr[3].EN, age(tr[3].Start), age(tr[3].End))
+	}
+	if len(tr) != 18 || math.Abs(age(tr[8].End)-80) > 1e-6 {
+		t.Errorf("tribhagi of %d periods, first round ends at %v", len(tr), age(tr[8].End))
 	}
 	for _, list := range [][]kundali.Period{y, tr} {
 		for i := 1; i < len(list); i++ {

@@ -1,6 +1,8 @@
 package kundali_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,6 +55,13 @@ func TestReading(t *testing.T) {
 	}
 	if len(out.Mahadashas) != 9 {
 		t.Errorf("mahadashas: %d", len(out.Mahadashas))
+	}
+	for _, list := range []string{out.Shubha.Colours, out.Ashubha.Colours} {
+		colours := strings.Split(list, ", ")
+		slices.Sort(colours)
+		if len(slices.Compact(colours)) != len(strings.Split(list, ", ")) {
+			t.Errorf("a colour is named twice: %s", list)
+		}
 	}
 	// Eight entries, the last the moon sign to avoid.
 	if len(out.Ghat) != 8 || out.Ghat[7].Label != "घात चन्द्र" {

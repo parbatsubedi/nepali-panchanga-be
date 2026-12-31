@@ -98,13 +98,13 @@ func Yogini(moon float64, birth time.Time) []Period {
 	return periods(yoginis, []float64{1, 2, 3, 4, 5, 6, 7, 8}, (int(whole)+3)%8, gone, 24, birth)
 }
 
-// Tribhagi lists the Vimshottari periods at a third of their length, three
-// rounds making the same 120 years.
+// Tribhagi lists the Vimshottari periods at two thirds of their length, 80
+// years a round, over two rounds.
 func Tribhagi(moon float64, birth time.Time) []Period {
 	whole, gone := math.Modf(moon)
-	thirds := make([]float64, len(years))
+	shorter := make([]float64, len(years))
 	for i, y := range years {
-		thirds[i] = y / 3
+		shorter[i] = y * 2 / 3
 	}
-	return periods(lords, thirds, int(whole)%len(lords), gone, 27, birth)
+	return periods(lords, shorter, int(whole)%len(lords), gone, 18, birth)
 }
