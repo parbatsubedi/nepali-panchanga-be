@@ -50,7 +50,7 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Roles and permissions (`user`, `admin`; `/api/admin/*`, `api role`, `make admin user=x`) | `internal/modules/identity/roles.go`, `identity/httpapi/roles.go`, `cmd/api/role.go` | C |
 | Calling codes (`GET /api/country-codes`, `users.country_code`) and activity record (`/api/me/activity`, `/api/admin/activity`, kept 1 year) | `internal/modules/identity/{countries,activity}.go`, `migrations/0008_country_codes_activity.sql` | C |
 | Chart analysis (karaka, avastha, dignity, vargas, bhava, ashtakavarga, shadbala, bhava bala) | `internal/modules/kundali/{analysis,ashtakavarga,strength}.go` | - |
-| Chart reading (favourable things, running dasha, 56 questions, doshas, gochar; wording in `ne.json`) | `internal/modules/kundali/reading` | - |
+| Chart reading (favourable things, running dasha, 56 questions, doshas, gochar, ghat chakra; wording in `ne.json`) | `internal/modules/kundali/reading` | - |
 | A day's lagna and navamsa times (`GET /api/lagna`, for patrikas) | `internal/modules/kundali/lagna.go` | - |
 | Patrika sentences (names filled in on the device) | `internal/modules/patrika` | - |
 | Dream and mole meanings (`GET /api/beliefs/:topic`, our own text) | `internal/modules/belief` | - |

@@ -33,6 +33,9 @@ type texts struct {
 	Doshas    map[string][2]string `json:"doshas"`
 	Found     [2]string            `json:"found"`
 	Gochar    [2]string            `json:"gochar"`
+	// By the birth moon's sign, Mesha first.
+	GhatLabels []string   `json:"ghatLabels"`
+	Ghat       [][]string `json:"ghat"`
 }
 
 var text = func() (t texts) {
@@ -86,6 +89,12 @@ type Transit struct {
 	Status     string       `json:"status"`
 }
 
+// Entry is a label and its value.
+type Entry struct {
+	Label string `json:"label"`
+	Value string `json:"value"`
+}
+
 type Reading struct {
 	Note    string    `json:"note"`
 	Shubha  Favour    `json:"shubha"`
@@ -94,6 +103,8 @@ type Reading struct {
 	Topics  []Topic   `json:"topics"`
 	Doshas  []Dosha   `json:"doshas"`
 	Gochar  []Transit `json:"gochar"`
+	// Ghat is the ghat chakra: what is to be avoided for the birth moon's sign.
+	Ghat []Entry `json:"ghat"`
 }
 
 // Houses from the birth moon where each graha's transit is favourable, Surya to
@@ -206,6 +217,9 @@ func Of(k kundali.Kundali, a kundali.Analysis, today []kundali.Graha) Reading {
 	}
 
 	moonSign := k.Grahas[moon].Rashi.ID
+	for i, value := range text.Ghat[moonSign-1] {
+		out.Ghat = append(out.Ghat, Entry{text.GhatLabels[i], value})
+	}
 	for i, g := range today {
 		house := from(g.Rashi.ID, moonSign)
 		favourable := slices.Contains(favourableTransit[i], house)

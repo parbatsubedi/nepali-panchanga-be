@@ -51,6 +51,10 @@ func TestReading(t *testing.T) {
 	if len(out.Gochar) != 9 || len(out.Doshas) != 4 {
 		t.Fatalf("gochar %d, doshas %d", len(out.Gochar), len(out.Doshas))
 	}
+	// Eight entries, the last the moon sign to avoid.
+	if len(out.Ghat) != 8 || out.Ghat[7].Label != "घात चन्द्र" {
+		t.Errorf("ghat chakra: %+v", out.Ghat)
+	}
 	// Against its own birth chart the Moon stands in the first house, which is
 	// favourable, and Shani's place decides sade sati.
 	if moon := out.Gochar[1]; moon.House != 1 || !moon.Favourable {
