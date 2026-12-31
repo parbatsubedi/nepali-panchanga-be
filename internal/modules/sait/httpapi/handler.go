@@ -24,16 +24,15 @@ type Month struct {
 	Month  int    `json:"month"`
 	Name   string `json:"name"`
 	NameNE string `json:"name_ne"`
-	Days   []int  `json:"days"` // calculated
-	// Published is the same month in a published panchanga, when one is on record.
-	Published []int `json:"published,omitempty"`
+	Days   []int  `json:"days"`
 }
 
 type Occasion struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
 	NameNE string `json:"name_ne"`
-	// Agreement is how much of a published panchanga the rules reproduce, in per cent.
+	// Agreement is how much of a printed panchanga the rules matched, in per
+	// cent. 0 means there was nothing to measure them against.
 	Agreement int     `json:"agreement"`
 	Months    []Month `json:"months"`
 }
@@ -47,7 +46,7 @@ var names = map[string][2]string{
 	"agni": {"Agni (homa)", "अग्नि जुरेको (होम)"}, "rudri": {"Rudri", "रुद्री जुरेको"},
 	"vivah": {"Marriage", "विवाह"}, "bratabandha": {"Bratabandha", "व्रतबन्ध"}, "pasni": {"Rice feeding (Pasni)", "पास्नी"},
 	"griha_pravesh": {"House entering", "गृह प्रवेश"}, "griharambha": {"House foundation", "गृहारम्भ"},
-	"business": {"Opening a shop", "पसल खोल्ने"},
+	"business": {"Opening a shop", "पसल खोल्ने"}, "gadi_puja": {"Vehicle puja", "गाडी पूजा"},
 }
 
 type rule struct {
@@ -57,7 +56,7 @@ type rule struct {
 }
 
 func rules() []rule {
-	out := []rule{{"agni", 89, sait.Agni}, {"rudri", 85, sait.Rudri}}
+	out := []rule{{"agni", 97, sait.Agni}, {"rudri", 95, sait.Rudri}}
 	for _, c := range sait.Ceremonies {
 		out = append(out, rule{c.ID, c.Agreement, c.Fits})
 	}
@@ -69,7 +68,7 @@ type Handler struct {
 	svc  *patro.Service
 	mu   sync.Mutex
 	done map[int]Year // a year takes a second or more to work out, and never changes
-	// Every list is for Kathmandu, as the published ones are.
+	// Every list is for Kathmandu, as printed panchangas are.
 	kathmandu panchanga.Location
 }
 
@@ -105,7 +104,7 @@ func (h *Handler) read(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	response.OK(c, http.StatusOK, "Calculation successful", out, map[string]any{"sources": sait.Sources, "verified": false})
+	response.OK(c, http.StatusOK, "Calculation successful", out, map[string]any{"verified": false})
 }
 
 func fail(c *gin.Context, err error) {
@@ -174,12 +173,11 @@ func (h *Handler) year(ctx context.Context, year int) (Year, error) {
 				days[dates[i].Month] = append(days[dates[i].Month], dates[i].Day)
 			}
 		}
-		published := sait.Published(year, r.id)
 		occasion := Occasion{ID: r.id, Name: names[r.id][0], NameNE: names[r.id][1], Agreement: r.agreement, Months: []Month{}}
 		for m := 1; m <= 12; m++ {
-			if len(days[m]) > 0 || len(published[m]) > 0 {
+			if len(days[m]) > 0 {
 				n := calendar.MonthNames[m-1]
-				occasion.Months = append(occasion.Months, Month{m, n[0], n[1], append([]int{}, days[m]...), published[m]})
+				occasion.Months = append(occasion.Months, Month{m, n[0], n[1], days[m]})
 			}
 		}
 		out.Occasions = append(out.Occasions, occasion)

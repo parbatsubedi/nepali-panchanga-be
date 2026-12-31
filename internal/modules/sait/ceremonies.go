@@ -91,27 +91,31 @@ var (
 	allButAmavas = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29}
 )
 
-// Ceremonies are classical rules whose sets were fitted to the lists published
-// for BS 2082 and 2083. They agree with them only in part: see Agreement.
+// Ceremonies are classical rules. Their sets were tuned against printed lists
+// for BS 2082 and 2083, and Agreement is how they then did on 2081. Vehicle puja
+// is the general vehicle muhurta, with no list to measure it against.
 var Ceremonies = []Ceremony{
 	{ID: "vivah", Nakshatras: []int{4, 5, 10, 12, 13, 15, 17, 19, 21, 26, 27}, Tithis: allButAmavas,
 		Varas: []int{1, 2, 3, 4, 5, 6, 7}, Months: []int{1, 2, 3, 8, 10, 11}, MinHours: 3,
-		spoils: yutiCruel | vedhaCruel, chaturmas: true, darkEnd: true, Agreement: 68},
+		spoils: yutiCruel | vedhaCruel, chaturmas: true, darkEnd: true, Agreement: 52},
 	{ID: "bratabandha", Nakshatras: []int{5, 7, 8, 9, 11, 13, 14, 15, 18, 19, 22, 23, 24, 25, 26, 27},
 		Tithis: []int{2, 3, 5, 10, 11, 12, 17, 18, 20}, Varas: weekdays, Months: []int{1, 2, 3, 10, 11, 12}, DayOnly: true,
-		spoils: yutiCruel | vedhaCruel | vedhaGentle | lattaSurya, chaturmas: true, sankranti: true, Agreement: 60},
+		spoils: yutiCruel | vedhaCruel | vedhaGentle | lattaSurya, chaturmas: true, sankranti: true, Agreement: 67},
 	{ID: "pasni", Nakshatras: []int{1, 4, 5, 7, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27},
 		Tithis: []int{2, 3, 5, 7, 10, 13, 15, 17, 18, 20, 22, 25}, Varas: weekdays, Months: everyMonth, DayOnly: true, MinHours: 5,
-		spoils: yutiCruel | vedhaCruel | vedhaGentle, Agreement: 45},
+		spoils: yutiCruel | vedhaCruel | vedhaGentle, Agreement: 46},
 	{ID: "griha_pravesh", Nakshatras: []int{5, 12, 14, 21, 27}, Tithis: usualTithis, Varas: weekdays,
 		Months: []int{1, 2, 10, 11}, DayOnly: true, MinHours: 5,
-		spoils: yutiCruel | vedhaCruel | vedhaGentle | lattaGuru, chaturmas: true, darkEnd: true, badYoga: true, Agreement: 10},
+		spoils: yutiCruel | vedhaCruel | vedhaGentle | lattaGuru, chaturmas: true, darkEnd: true, badYoga: true, Agreement: 33},
 	{ID: "griharambha", Nakshatras: []int{4, 5, 8, 14, 17, 23, 24}, Tithis: usualTithis, Varas: weekdays,
 		Months: []int{1, 4, 5, 7, 8, 9, 11}, DayOnly: true, MinHours: 3,
-		spoils: yutiCruel | yutiGentle | lattaBudha | lattaRahu, chaturmas: true, darkEnd: true, Agreement: 30},
+		spoils: yutiCruel | yutiGentle | lattaBudha | lattaRahu, chaturmas: true, darkEnd: true, Agreement: 15},
 	{ID: "business", Nakshatras: []int{1, 4, 5, 8, 12, 13, 14, 17, 21, 26, 27}, Tithis: usualTithis, Varas: weekdays,
 		Months: everyMonth, DayOnly: true, MinHours: 5,
-		spoils: yutiCruel | vedhaCruel | lattaBudha, darkEnd: true, Agreement: 60},
+		spoils: yutiCruel | vedhaCruel | lattaBudha, darkEnd: true, Agreement: 64},
+	{ID: "gadi_puja", Nakshatras: []int{1, 5, 7, 8, 13, 14, 15, 22, 23, 24, 27},
+		Tithis: []int{2, 3, 5, 7, 10, 11, 13, 15, 17, 18, 20, 22, 25}, Varas: []int{2, 4, 5, 6},
+		Months: everyMonth, DayOnly: true, MinHours: 3},
 }
 
 // Fits applies the rule to a day that is not blocked.

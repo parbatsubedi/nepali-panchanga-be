@@ -1,20 +1,11 @@
-// Package sait finds the days a panchanga lists as fit for an occasion (जुरेका दिन).
+// Package sait finds the days that are fit for an occasion (जुरेका दिन).
 //
-// Every list is calculated. Agni and Rudri follow the classical Agni vaas and
-// Shiva vaas and reproduce about 85 per cent of a published panchanga. The
-// ceremonies (see Ceremonies) reproduce less, some far less, so each carries
-// its own figure and the published list is given beside it where one is on record.
+// Every list is calculated; no published list is read or served. Agni and Rudri
+// follow the classical Agni vaas and Shiva vaas. The ceremonies (see
+// Ceremonies) match printed panchangas less well, some far less.
 package sait
 
-import (
-	_ "embed"
-	"encoding/json"
-	"math"
-	"strconv"
-)
-
-// Sources of the published lists.
-var Sources = []string{"https://www.hamropatro.com/en/sahit", "https://neppatro.com/sait", "https://www.merojyotish.com/muhurat.html"}
+import "math"
 
 // Margin is how many days before the first day Blocked must see, and after the last.
 const Margin = 5
@@ -77,26 +68,4 @@ func Rudri(s Sky) bool {
 		return true
 	}
 	return false
-}
-
-//go:embed data/published.json
-var data []byte
-
-// Published is the listed days of each month (1 to 12) of an occasion in a BS
-// year, or nil when none is on record.
-func Published(year int, occasion string) map[int][]int {
-	var all map[string]map[string]map[string][]int
-	if err := json.Unmarshal(data, &all); err != nil {
-		panic("sait: published list: " + err.Error())
-	}
-	months := all[strconv.Itoa(year)][occasion]
-	if months == nil {
-		return nil
-	}
-	out := map[int][]int{}
-	for month, days := range months {
-		n, _ := strconv.Atoi(month)
-		out[n] = days
-	}
-	return out
 }

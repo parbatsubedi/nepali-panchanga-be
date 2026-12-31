@@ -170,7 +170,7 @@ paths:
       parameters:
         - { name: year, in: query, required: false, schema: { type: integer }, description: BS year; the current one if left out }
       responses:
-        "200": { description: "data has year and occasions (id, name, name_ne, agreement, months of month, name, name_ne, days, published). days are calculated; published is a published panchanga, only for 2082 and 2083; agreement is the per cent of it the rules reproduce. meta has sources and verified (false)" }
+        "200": { description: "data has year and occasions (id, name, name_ne, agreement, months of month, name, name_ne, days). Every day is calculated; agreement is the per cent of a printed panchanga the rules matched, 0 when not measured. meta has verified (false)" }
         "400": { description: INVALID_DATE or DATE_OUT_OF_RANGE }
   /panchanga/at:
     get:

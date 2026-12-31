@@ -2,7 +2,6 @@ package sait_test
 
 import (
 	"encoding/json"
-	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -61,21 +60,27 @@ func published(t *testing.T, file string) map[string]map[string][]int {
 	return out.Dates
 }
 
-// The floors sit just under the F1 each rule scores against the published lists
-// (the harmonic mean of precision and recall), so that a change that loses days
-// fails. The ceremony rules were fitted to both years, so these are not a test
-// of how they do on a new one: Agreement in the answer is.
+// The printed lists are only a yardstick: the API never reads or serves them.
+// The floors sit just under the F1 (the harmonic mean of precision and recall)
+// each rule scores, so that a change that loses days fails. The ceremony rules
+// were tuned on 2082 and 2083; 2081 is the year they had not seen.
 func TestAgainstPublished(t *testing.T) {
-	floors := map[string]float64{"agni": 0.86, "rudri": 0.83, "vivah": 0.68, "bratabandha": 0.68,
-		"pasni": 0.48, "griha_pravesh": 0.38, "griharambha": 0.45, "business": 0.50}
+	floors := map[int]map[string]float64{
+		2081: {"agni": 0.95, "rudri": 0.93, "vivah": 0.50, "bratabandha": 0.65, "pasni": 0.44, "griha_pravesh": 0.30, "griharambha": 0.14, "business": 0.62},
+		2082: {"agni": 0.86, "rudri": 0.83, "vivah": 0.68, "bratabandha": 0.90, "pasni": 0.55, "griha_pravesh": 0.38, "griharambha": 0.45, "business": 0.50},
+		2083: {"agni": 0.95, "rudri": 0.93, "vivah": 0.80, "bratabandha": 0.72, "pasni": 0.55, "griha_pravesh": 0.64, "griharambha": 0.55, "business": 0.70},
+	}
 	r := router(t)
-	for _, year := range []int{2082, 2083} {
+	for year, floor := range floors {
 		want := published(t, "published_"+strconv.Itoa(year)+".json")
 		status, out := read(t, r, year)
-		if status != http.StatusOK || len(out.Occasions) != len(floors) {
+		if status != http.StatusOK || len(out.Occasions) != len(floor)+1 {
 			t.Fatalf("%d: status %d, %d occasions", year, status, len(out.Occasions))
 		}
 		for _, occasion := range out.Occasions {
+			if floor[occasion.ID] == 0 {
+				continue
+			}
 			got, both, total := 0, 0, 0
 			for _, days := range want[occasion.ID] {
 				total += len(days)
@@ -89,46 +94,32 @@ func TestAgainstPublished(t *testing.T) {
 				}
 			}
 			f1 := 2 * float64(both) / float64(got+total)
-			t.Logf("%d %s: F1 %.2f (calculated %d, published %d, both %d)", year, occasion.ID, f1, got, total, both)
-			if f1 < floors[occasion.ID] {
-				t.Errorf("%d %s: F1 %.2f, below %.2f", year, occasion.ID, f1, floors[occasion.ID])
+			t.Logf("%d %s: F1 %.2f (calculated %d, printed %d, both %d)", year, occasion.ID, f1, got, total, both)
+			if f1 < floor[occasion.ID] {
+				t.Errorf("%d %s: F1 %.2f, below %.2f", year, occasion.ID, f1, floor[occasion.ID])
 			}
 		}
 	}
 }
 
-// Every list is calculated for any year; published days come only where on record.
-func TestUnpublishedYear(t *testing.T) {
+// Every list is calculated for any year in the calendar.
+func TestAnyYear(t *testing.T) {
 	r := router(t)
 	_, out := read(t, r, 2084)
-	if len(out.Occasions) != 8 {
+	if len(out.Occasions) != 9 {
 		t.Fatalf("%+v", out.Occasions)
 	}
 	for _, occasion := range out.Occasions {
+		if len(occasion.Months) == 0 {
+			t.Errorf("%s: no days", occasion.ID)
+		}
 		for _, month := range occasion.Months {
-			if month.Published != nil || len(month.Days) == 0 {
+			if len(month.Days) == 0 {
 				t.Errorf("%s: %+v", occasion.ID, month)
 			}
 		}
 	}
 	if status, _ := read(t, r, 1); status != http.StatusBadRequest {
 		t.Errorf("year 1: status %d", status)
-	}
-}
-
-// The published days shown beside ours were also checked against Hamro Patro.
-func TestPublishedAgreesWithHamroPatro(t *testing.T) {
-	hamro := published(t, "hamropatro_2083.json")
-	_, out := read(t, router(t), 2083)
-	for _, occasion := range out.Occasions {
-		got := map[string][]int{}
-		for _, month := range occasion.Months {
-			if month.Published != nil {
-				got[strconv.Itoa(month.Month)] = month.Published
-			}
-		}
-		if !maps.EqualFunc(got, hamro[occasion.ID], slices.Equal) {
-			t.Errorf("%s: %v, Hamro Patro has %v", occasion.ID, got, hamro[occasion.ID])
-		}
 	}
 }

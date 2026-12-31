@@ -17,7 +17,7 @@ Go, Gin, PostgreSQL, GORM, Redis (from B7), log/slog, OpenAPI, SQL migrations, D
 - Calculation profiles and month rules are immutable and versioned.
 - Rahu Kaal, Abhijit and Choghadiya follow customary weekday tables, not a primary source.
 - Each kundali request (name, father’s name, birth place, date, time) is kept in PostgreSQL; the chart is not.
-- Fit days are all calculated; each list shows its measured agreement, with the published list beside it (2082, 2083). Marriage and other ceremony rules need a jyotishi to approve them.
+- Fit days are all calculated; no published list is served (they are test data only). Each list shows its measured agreement. Ceremony rules need a jyotishi to approve them.
 - Nepali patro elements default to Surya Siddhanta with bija; drik is optional.
 - Do not claim a generic ephemeris reproduces official Nepali Panchanga.
 - Check licenses of ephemeris code and calendar data before use.
