@@ -50,6 +50,8 @@ type Kundali struct {
 	DashasUncut   []Dasha  `json:"vimshottari_uncut"`
 	TribhagiUncut []Period `json:"tribhagi_uncut"`
 	YoginiUncut   []Period `json:"yogini_uncut"`
+	// Of the grahas' instant, for the strengths.
+	ayanamsa, julian float64
 	// The day of the birth runs from the sunrise before it to the next one.
 	Sunrise time.Time `json:"sunrise"`
 	Sunset  time.Time `json:"sunset"`
@@ -130,6 +132,7 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 		return Kundali{}, err
 	}
 	out := Kundali{
+		ayanamsa: sky.Ayanamsa, julian: sky.JulianTT,
 		Birth: birth.In(loc.Zone), Lagna: place(sky.Lagna, sky.Lagna),
 		Vara: at.Vara, Panchanga: elements,
 	}

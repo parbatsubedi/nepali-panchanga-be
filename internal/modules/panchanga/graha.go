@@ -13,6 +13,9 @@ type Sky struct {
 	Instant time.Time     `json:"instant"`
 	Lagna   graha.Point   `json:"lagna"`
 	Grahas  []graha.Graha `json:"grahas"`
+	// What the longitudes were reduced with, and the Julian day in TT.
+	Ayanamsa float64 `json:"-"`
+	JulianTT float64 `json:"-"`
 }
 
 // Grahas places the grahas and lagna. It is always drik.
@@ -25,5 +28,8 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 		Instant: at.In(loc.Zone),
 		Lagna:   graha.Lagna(p, loc.Latitude, loc.Longitude),
 		Grahas:  graha.Positions(p.JulianTT, s.e.astro.AtJDE),
+
+		Ayanamsa: p.Ayanamsa,
+		JulianTT: p.JulianTT,
 	}, nil
 }

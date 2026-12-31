@@ -116,21 +116,27 @@ func (h *Handler) cast(c *gin.Context) {
 		return
 	}
 	h.record(c.Request.Context(), in, date)
-	chart.Annotate(h.calendar())
+	analysis := chart.Analyse(h.calendar(bs))
 	c.Header("Cache-Control", "no-store")
 	n := calendar.MonthNames[bs.Month-1]
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
 		kundali.Kundali
-		BS   patro.BSDate `json:"bs"`
-		Eras patro.Eras   `json:"eras"`
+		BS       patro.BSDate     `json:"bs"`
+		Eras     patro.Eras       `json:"eras"`
+		Analysis kundali.Analysis `json:"analysis"`
 	}{chart, patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
-		patro.ErasOf(bs.Year, date, chart.LunarMonth)}, map[string]any{
+		patro.ErasOf(bs.Year, date, chart.LunarMonth), analysis}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
 }
 
-// calendar is what the dashas of a chart need.
-func (h *Handler) calendar() kundali.Calendar {
+// calendar is what the analysis of a chart born on a BS date needs.
+func (h *Handler) calendar(born calendar.Date) kundali.Calendar {
+	weekday := func(month int) time.Weekday {
+		// The birth date is in range, so the first of its month and year are too.
+		first, _ := h.cal.ToAD(calendar.Date{Year: born.Year, Month: month, Day: 1})
+		return first.Weekday()
+	}
 	return kundali.Calendar{
 		Now: time.Now(),
 		BS: func(at time.Time) string {
@@ -141,6 +147,7 @@ func (h *Handler) calendar() kundali.Calendar {
 			}
 			return date.String()
 		},
+		YearStart: weekday(1), MonthStart: weekday(born.Month),
 	}
 }
 
