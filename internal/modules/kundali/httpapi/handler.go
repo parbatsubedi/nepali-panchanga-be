@@ -17,6 +17,7 @@ import (
 	"nepali-panchanga-be/internal/modules/calendar"
 	"nepali-panchanga-be/internal/modules/element"
 	"nepali-panchanga-be/internal/modules/kundali"
+	"nepali-panchanga-be/internal/modules/kundali/reading"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
 	"nepali-panchanga-be/internal/modules/patro"
@@ -120,6 +121,13 @@ func (h *Handler) cast(c *gin.Context) {
 	}
 	h.record(c.Request.Context(), in, date)
 	analysis := chart.Analyse(h.calendar(bs))
+	// The transits are those of the moment of asking, seen from the birth place.
+	today, err := kundali.Cast(c.Request.Context(), h.svc, time.Now().In(zone),
+		panchanga.Location{Latitude: *in.Lat, Longitude: *in.Lon, Zone: zone})
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return
+	}
 	c.Header("Cache-Control", "no-store")
 	n := calendar.MonthNames[bs.Month-1]
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
@@ -127,8 +135,9 @@ func (h *Handler) cast(c *gin.Context) {
 		BS       patro.BSDate     `json:"bs"`
 		Eras     patro.Eras       `json:"eras"`
 		Analysis kundali.Analysis `json:"analysis"`
+		Reading  reading.Reading  `json:"reading"`
 	}{chart, patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
-		patro.ErasOf(bs.Year, date, chart.LunarMonth), analysis}, map[string]any{
+		patro.ErasOf(bs.Year, date, chart.LunarMonth), analysis, reading.Of(chart, analysis, today.Grahas)}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
 }
