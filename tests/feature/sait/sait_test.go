@@ -74,7 +74,7 @@ func TestAgainstPublished(t *testing.T) {
 	for year, floor := range floors {
 		want := published(t, "published_"+strconv.Itoa(year)+".json")
 		status, out := read(t, r, year)
-		if status != http.StatusOK || len(out.Occasions) != len(floor)+1 {
+		if status != http.StatusOK || len(out.Occasions) != len(floor)+1+added {
 			t.Fatalf("%d: status %d, %d occasions", year, status, len(out.Occasions))
 		}
 		for _, occasion := range out.Occasions {
@@ -102,11 +102,14 @@ func TestAgainstPublished(t *testing.T) {
 	}
 }
 
+// The ceremonies with no printed list to measure them against, besides vehicle puja.
+const added = 8
+
 // Every list is calculated for any year in the calendar.
 func TestAnyYear(t *testing.T) {
 	r := router(t)
 	_, out := read(t, r, 2084)
-	if len(out.Occasions) != 9 {
+	if len(out.Occasions) != 9+added {
 		t.Fatalf("%+v", out.Occasions)
 	}
 	for _, occasion := range out.Occasions {

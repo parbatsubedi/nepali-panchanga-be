@@ -47,6 +47,10 @@ var names = map[string][2]string{
 	"vivah": {"Marriage", "विवाह"}, "bratabandha": {"Bratabandha", "व्रतबन्ध"}, "pasni": {"Rice feeding (Pasni)", "पास्नी"},
 	"griha_pravesh": {"House entering", "गृह प्रवेश"}, "griharambha": {"House foundation", "गृहारम्भ"},
 	"business": {"Opening a shop", "पसल खोल्ने"}, "gadi_puja": {"Vehicle puja", "गाडी पूजा"},
+	"chudakarma": {"First haircut (Chudakarma)", "चूडाकर्म / मुण्डन"}, "vidyarambha": {"Beginning studies", "विद्यारम्भ / व्याकरण आरम्भ"},
+	"vastu_puja": {"Vastu puja", "वास्तु पूजन"}, "jirna_griha_pravesh": {"Entering an old house", "जीर्ण गृह प्रवेश"},
+	"main_door": {"Fixing the main door", "मूल ढोका राख्ने"}, "cattle_shed": {"Moving cattle to a shed", "पशु गृह प्रवेश (गोठ सार्ने)"},
+	"lending": {"Lending and borrowing", "द्रव्य प्रयोग (ऋण लेनदेन)"}, "grain_store": {"Storing grain", "भकारी भर्ने (अन्न भण्डारण)"},
 }
 
 type rule struct {

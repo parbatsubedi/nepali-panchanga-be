@@ -94,6 +94,10 @@ var (
 // Ceremonies are classical rules. Their sets were tuned against printed lists
 // for BS 2082 and 2083, and Agreement is how they then did on 2081. Vehicle puja
 // is the general vehicle muhurta, with no list to measure it against.
+//
+// From chudakarma on, the rules are the usual muhurta-shastra sets written from
+// general knowledge. They are neither checked against a book nor measured, so
+// their Agreement is 0.
 var Ceremonies = []Ceremony{
 	{ID: "vivah", Nakshatras: []int{4, 5, 10, 12, 13, 15, 17, 19, 21, 26, 27}, Tithis: allButAmavas,
 		Varas: []int{1, 2, 3, 4, 5, 6, 7}, Months: []int{1, 2, 3, 8, 10, 11}, MinHours: 3,
@@ -116,6 +120,30 @@ var Ceremonies = []Ceremony{
 	{ID: "gadi_puja", Nakshatras: []int{1, 5, 7, 8, 13, 14, 15, 22, 23, 24, 27},
 		Tithis: []int{2, 3, 5, 7, 10, 11, 13, 15, 17, 18, 20, 22, 25}, Varas: []int{2, 4, 5, 6},
 		Months: everyMonth, DayOnly: true, MinHours: 3},
+	{ID: "chudakarma", Nakshatras: []int{1, 5, 7, 8, 13, 14, 15, 18, 22, 23, 24, 27},
+		Tithis: []int{2, 3, 5, 7, 10, 11, 13, 17, 18, 20}, Varas: []int{2, 4, 5, 6}, Months: []int{1, 2, 3, 10, 11},
+		DayOnly: true, MinHours: 3, spoils: yutiCruel | vedhaCruel, chaturmas: true, sankranti: true},
+	{ID: "vidyarambha", Nakshatras: []int{1, 6, 7, 8, 13, 14, 15, 17, 22, 27},
+		Tithis: []int{2, 3, 5, 10, 11, 12, 17, 18, 20}, Varas: []int{1, 4, 5, 6}, Months: []int{1, 2, 3, 10, 11, 12},
+		DayOnly: true, MinHours: 3, spoils: yutiCruel | vedhaCruel, chaturmas: true},
+	{ID: "vastu_puja", Nakshatras: []int{1, 4, 5, 8, 12, 13, 14, 15, 17, 21, 22, 23, 24, 26, 27},
+		Tithis: usualTithis, Varas: weekdays, Months: everyMonth, DayOnly: true, MinHours: 3,
+		spoils: yutiCruel | vedhaCruel, darkEnd: true},
+	{ID: "jirna_griha_pravesh", Nakshatras: []int{4, 5, 8, 12, 14, 15, 17, 21, 23, 24, 26, 27},
+		Tithis: usualTithis, Varas: weekdays, Months: []int{1, 2, 4, 7, 8, 10, 11}, DayOnly: true, MinHours: 3,
+		spoils: yutiCruel | vedhaCruel, darkEnd: true},
+	{ID: "main_door", Nakshatras: []int{1, 4, 5, 8, 12, 13, 15, 21, 22, 26, 27},
+		Tithis: usualTithis, Varas: weekdays, Months: everyMonth, DayOnly: true, MinHours: 3,
+		spoils: yutiCruel | vedhaCruel, darkEnd: true},
+	{ID: "cattle_shed", Nakshatras: []int{1, 7, 8, 13, 16, 18, 23, 24, 27},
+		Tithis: []int{2, 3, 5, 6, 7, 10, 11, 12, 13, 15, 17, 18, 20, 21, 22, 25, 26, 27, 28}, Varas: weekdays,
+		Months: everyMonth, DayOnly: true, MinHours: 3, spoils: yutiCruel | vedhaCruel},
+	{ID: "lending", Nakshatras: []int{1, 5, 7, 8, 14, 15, 16, 17, 22, 23, 24, 27},
+		Tithis: usualTithis, Varas: []int{2, 5, 6}, Months: everyMonth, DayOnly: true, MinHours: 3,
+		spoils: yutiCruel | vedhaCruel, sankranti: true},
+	{ID: "grain_store", Nakshatras: []int{1, 4, 5, 7, 8, 12, 13, 15, 17, 21, 22, 23, 24, 26, 27},
+		Tithis: usualTithis, Varas: weekdays, Months: everyMonth, DayOnly: true, MinHours: 3,
+		spoils: yutiCruel | vedhaCruel},
 }
 
 // Fits applies the rule to a day that is not blocked.
