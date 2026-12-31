@@ -164,14 +164,14 @@ func TestOtherDashas(t *testing.T) {
 	years := func(p kundali.Period) float64 { return p.End.Sub(p.Start).Hours() / 24 / 365.25 }
 	// Ashwini (1): 1 + 3 = 4, Bhramari, of four years. Half of it is left.
 	y := kundali.Yogini(0.5, birth)
-	if y[0].EN != "Bhramari" || math.Abs(years(y[0])-2) > 1e-6 || y[1].EN != "Bhadrika" {
-		t.Errorf("yogini %s %v then %s", y[0].EN, years(y[0]), y[1].EN)
+	if y[0].EN != "Bhramari" || math.Abs(years(y[0].Period)-2) > 1e-6 || y[1].EN != "Bhadrika" {
+		t.Errorf("yogini %s %v then %s", y[0].EN, years(y[0].Period), y[1].EN)
 	}
 	// Krittika (3): Sun, two thirds of six years. The fourth period, Rahu, then
 	// runs from 15 years 4 months to 27 years 4 months, and a round is 80 years.
 	tr := kundali.Tribhagi(2, birth)
-	if tr[0].EN != "Surya" || math.Abs(years(tr[0])-4) > 1e-6 {
-		t.Errorf("tribhagi %s %v", tr[0].EN, years(tr[0]))
+	if tr[0].EN != "Surya" || math.Abs(years(tr[0].Period)-4) > 1e-6 {
+		t.Errorf("tribhagi %s %v", tr[0].EN, years(tr[0].Period))
 	}
 	age := func(at time.Time) float64 { return at.Sub(birth).Hours() / 24 / 365.25 }
 	if tr[3].EN != "Rahu" || math.Abs(age(tr[3].Start)-15-1.0/3) > 1e-6 || math.Abs(age(tr[3].End)-27-1.0/3) > 1e-6 {
@@ -180,11 +180,46 @@ func TestOtherDashas(t *testing.T) {
 	if len(tr) != 18 || math.Abs(age(tr[8].End)-80) > 1e-6 {
 		t.Errorf("tribhagi of %d periods, first round ends at %v", len(tr), age(tr[8].End))
 	}
-	for _, list := range [][]kundali.Period{y, tr} {
+	for _, list := range [][]kundali.Dasha{y, tr} {
 		for i := 1; i < len(list); i++ {
 			if !list[i].Start.Equal(list[i-1].End) {
 				t.Errorf("gap before %s", list[i].EN)
 			}
+		}
+	}
+}
+
+// Tribhagi and Yogini periods are divided among their own lords as Vimshottari
+// is, each starting with the period's own lord and filling it.
+func TestTribhagiAndYoginiAntardashas(t *testing.T) {
+	birth := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+	years := func(p kundali.Period) float64 { return p.End.Sub(p.Start).Hours() / 24 / 365.25 }
+	for name, c := range map[string]struct {
+		dashas []kundali.Dasha
+		parts  int
+		first  float64 // years of the first antardasha of the second period
+	}{
+		// Surya's 4 of 80 years follows Shukra: 4 × 4 / 80.
+		"tribhagi": {kundali.Tribhagi(1, birth), 9, 4 * 4.0 / 80},
+		// Pingala's 2 of 36 years follows Mangala at Ardra: 2 × 2 / 36.
+		"yogini": {kundali.Yogini(5, birth), 8, 0},
+	} {
+		for i, d := range c.dashas {
+			if i > 0 && (len(d.Antar) != c.parts || d.Antar[0].EN != d.EN) {
+				t.Errorf("%s: %s has %d antardashas from %s", name, d.EN, len(d.Antar), d.Antar[0].EN)
+			}
+			if d.Antar[0].Start != d.Start || d.Antar[len(d.Antar)-1].End.Sub(d.End).Abs() > time.Second {
+				t.Errorf("%s: antardashas do not fill %s", name, d.EN)
+			}
+		}
+		second := c.dashas[1]
+		want := c.first
+		if name == "yogini" {
+			length := years(second.Period)
+			want = length * length / 36
+		}
+		if got := years(second.Antar[0]); math.Abs(got-want) > 1e-6 {
+			t.Errorf("%s: first antardasha of %s lasts %v years, want %v", name, second.EN, got, want)
 		}
 	}
 }

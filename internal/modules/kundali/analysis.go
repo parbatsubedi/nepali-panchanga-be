@@ -245,17 +245,12 @@ func (k *Kundali) Analyse(c Calendar) Analysis {
 		p.StartAge, p.EndAge = age(p.Start), age(p.End)
 		p.Current = !c.Now.Before(p.Start) && c.Now.Before(p.End)
 	}
-	for _, dashas := range [][]Dasha{k.Dashas, k.DashasUncut} {
+	for _, dashas := range [][]Dasha{k.Dashas, k.DashasUncut, k.Tribhagi, k.TribhagiUncut, k.Yogini, k.YoginiUncut} {
 		for i := range dashas {
 			note(&dashas[i].Period)
 			for j := range dashas[i].Antar {
 				note(&dashas[i].Antar[j])
 			}
-		}
-	}
-	for _, periods := range [][]Period{k.Tribhagi, k.TribhagiUncut, k.Yogini, k.YoginiUncut} {
-		for i := range periods {
-			note(&periods[i])
 		}
 	}
 	out := Analysis{Grahas: states(*k), Vargas: vargas(*k), Ashtakavarga: ashtakavarga(*k), Strength: strength(*k, c)}

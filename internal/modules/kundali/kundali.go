@@ -42,14 +42,14 @@ type Kundali struct {
 	Vara       element.Name       `json:"vara"`
 	Panchanga  panchanga.Elements `json:"panchanga"` // at birth
 	Dashas     []Dasha            `json:"vimshottari"`
-	Tribhagi   []Period           `json:"tribhagi"`
-	Yogini     []Period           `json:"yogini"`
+	Tribhagi   []Dasha            `json:"tribhagi"`
+	Yogini     []Dasha            `json:"yogini"`
 	Samvatsara element.Name       `json:"samvatsara"`
 	// The same dashas with the elapsed part not deducted (bhukti nakataeko):
 	// the first period runs its full length from the birth.
-	DashasUncut   []Dasha  `json:"vimshottari_uncut"`
-	TribhagiUncut []Period `json:"tribhagi_uncut"`
-	YoginiUncut   []Period `json:"yogini_uncut"`
+	DashasUncut   []Dasha `json:"vimshottari_uncut"`
+	TribhagiUncut []Dasha `json:"tribhagi_uncut"`
+	YoginiUncut   []Dasha `json:"yogini_uncut"`
 	// Of the grahas' instant, for the strengths.
 	ayanamsa, julian float64
 	// The day of the birth runs from the sunrise before it to the next one.

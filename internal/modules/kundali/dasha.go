@@ -36,32 +36,34 @@ var lords = []element.Pair{
 var years = []float64{7, 20, 6, 10, 7, 18, 16, 19, 17}
 
 const (
-	cycle = 120.0
 	// A dasha year is taken as 365.25 days. Other conventions exist and move
 	// later periods by months.
 	year = 365.25 * 24 * float64(time.Hour)
 )
 
-// Vimshottari lists the nine mahadashas from the one running at birth. moon is
-// the Moon's place counted in nakshatras from 0 Ashwini. The first period keeps
-// only what is left after birth.
-func Vimshottari(moon float64, birth time.Time) []Dasha {
-	whole, gone := math.Modf(moon)
-	first := int(whole) % len(lords)
+// periods lists count mahadashas from the one running at birth, lord first, of
+// which the part gone has already passed. Each is divided among all the lords in
+// their own proportions, starting with its own. The first keeps only what is
+// left after birth.
+func periods(names []element.Pair, length []float64, first int, gone float64, count int, birth time.Time) []Dasha {
 	// Instants are offsets in years from the birth.
 	at := func(y float64) time.Time { return birth.Add(time.Duration(y * year)).Truncate(time.Second) }
-	start := -gone * years[first]
-	out := make([]Dasha, len(lords))
+	cycle := 0.0
+	for _, y := range length {
+		cycle += y
+	}
+	start := -gone * length[first]
+	out := make([]Dasha, count)
 	for i := range out {
-		lord := (first + i) % len(lords)
-		end := start + years[lord]
-		d := Dasha{Period: Period{Name: element.Named(lords, lord+1), Start: at(math.Max(start, 0)), End: at(end)}}
+		lord := (first + i) % len(names)
+		end := start + length[lord]
+		d := Dasha{Period: Period{Name: element.Named(names, lord+1), Start: at(math.Max(start, 0)), End: at(end)}}
 		sub := start
-		for j := range lords {
-			k := (lord + j) % len(lords)
-			next := sub + years[lord]*years[k]/cycle
+		for j := range names {
+			k := (lord + j) % len(names)
+			next := sub + length[lord]*length[k]/cycle
 			if next > 1e-9 {
-				d.Antar = append(d.Antar, Period{Name: element.Named(lords, k+1), Start: at(math.Max(sub, 0)), End: at(next)})
+				d.Antar = append(d.Antar, Period{Name: element.Named(names, k+1), Start: at(math.Max(sub, 0)), End: at(next)})
 			}
 			sub = next
 		}
@@ -70,37 +72,29 @@ func Vimshottari(moon float64, birth time.Time) []Dasha {
 	return out
 }
 
+// Vimshottari lists the nine mahadashas of the 120-year cycle. moon is the
+// Moon's place counted in nakshatras from 0 Ashwini.
+func Vimshottari(moon float64, birth time.Time) []Dasha {
+	whole, gone := math.Modf(moon)
+	return periods(lords, years, int(whole)%len(lords), gone, len(lords), birth)
+}
+
 // The eight yoginis in order; each rules as many years as its number.
 var yoginis = []element.Pair{
 	{"Mangala", "मंगला"}, {"Pingala", "पिंगला"}, {"Dhanya", "धान्या"}, {"Bhramari", "भ्रामरी"},
 	{"Bhadrika", "भद्रिका"}, {"Ulka", "उल्का"}, {"Siddha", "सिद्धा"}, {"Sankata", "संकटा"},
 }
 
-// periods lists count periods from the one running at birth, lord first, of
-// which the part gone has already passed.
-func periods(names []element.Pair, length []float64, first int, gone float64, count int, birth time.Time) []Period {
-	at := func(y float64) time.Time { return birth.Add(time.Duration(y * year)).Truncate(time.Second) }
-	start := -gone * length[first]
-	out := make([]Period, count)
-	for i := range out {
-		k := (first + i) % len(names)
-		end := start + length[k]
-		out[i] = Period{Name: element.Named(names, k+1), Start: at(math.Max(start, 0)), End: at(end)}
-		start = end
-	}
-	return out
-}
-
 // Yogini lists three rounds of the 36-year Yogini dasha. The yogini at birth is
 // the nakshatra's number plus three, counted in eights.
-func Yogini(moon float64, birth time.Time) []Period {
+func Yogini(moon float64, birth time.Time) []Dasha {
 	whole, gone := math.Modf(moon)
 	return periods(yoginis, []float64{1, 2, 3, 4, 5, 6, 7, 8}, (int(whole)+3)%8, gone, 24, birth)
 }
 
 // Tribhagi lists the Vimshottari periods at two thirds of their length, 80
 // years a round, over two rounds.
-func Tribhagi(moon float64, birth time.Time) []Period {
+func Tribhagi(moon float64, birth time.Time) []Dasha {
 	whole, gone := math.Modf(moon)
 	shorter := make([]float64, len(years))
 	for i, y := range years {
