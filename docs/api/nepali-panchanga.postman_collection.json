@@ -2620,6 +2620,28 @@
           "response": []
         },
         {
+          "name": "GET /beliefs/{topic}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/beliefs/dreams",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "beliefs",
+                "dreams"
+              ]
+            },
+            "description": "What dreams or moles are taken to mean (unverified folk beliefs)",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Lagna and navamsa of a day",
           "request": {
             "method": "GET",
@@ -2629,7 +2651,15 @@
                 "value": "ne"
               }
             ],
-            "url": {"raw": "{{baseUrl}}/lagna?bs=2083-09-17&lat=27.7172&lon=85.324&tz=Asia/Kathmandu", "host": ["{{baseUrl}}"], "path": ["lagna"]}
+            "url": {
+              "raw": "{{baseUrl}}/lagna?bs=2083-09-17&lat=27.7172&lon=85.324&tz=Asia/Kathmandu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "lagna"
+              ]
+            }
           }
         },
         {

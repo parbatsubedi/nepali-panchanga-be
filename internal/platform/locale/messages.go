@@ -94,6 +94,8 @@ var messages = map[string]string{
 	"time must be HH:MM":                                      "समय HH:MM ढाँचामा हुनुपर्छ",
 	"at must be RFC 3339 (encode + as %2B)":                   "at RFC 3339 ढाँचामा हुनुपर्छ (+ लाई %2B लेख्नुहोस्)",
 	"send time, lat, lon, tz and one of ad or bs":             "time, lat, lon, tz र ad वा bs मध्ये एक पठाउनुहोस्",
+	"the topics are dreams and moles":                         "विषय सपना वा कोठी मात्र हो",
+	"Request successful":                                      "अनुरोध सफल भयो",
 	"unknown timezone":                                        "समय क्षेत्र चिनिएन",
 	"give lat, lon and tz (IANA zone name) together, or none": "lat, lon र tz (IANA नाम) सँगै दिनुहोस्, वा कुनै नदिनुहोस्",
 	"latitude must be within ±65 and longitude within ±180":   "अक्षांश ±65 र देशान्तर ±180 भित्र हुनुपर्छ",

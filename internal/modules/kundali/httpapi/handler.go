@@ -20,6 +20,7 @@ import (
 	"nepali-panchanga-be/internal/modules/kundali/reading"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
+	"nepali-panchanga-be/internal/modules/patrika"
 	"nepali-panchanga-be/internal/modules/patro"
 	"nepali-panchanga-be/internal/platform/response"
 )
@@ -218,6 +219,19 @@ func (h *Handler) lagnas(c *gin.Context) {
 		return
 	}
 	month := calendar.MonthNames[bs.Month-1]
+	eras := patro.ErasOf(bs.Year, date, chart.LunarMonth)
+	paksha := ""
+	if p := chart.Udaya.Tithi.Paksha; p != nil {
+		paksha = p.NE
+	}
+	for i, l := range spans {
+		spans[i].Muhurta = patrika.Muhurta(l.Ishta.Ghadi, l.Ishta.Pala, l.Start.Format("15:04"), l.Lagna.NE, l.Navamsa.NE)
+	}
+	written := patrika.Write(patrika.Day{
+		Shaka: eras.Shaka, Year: bs.Year, Date: bs.Day, Month: month[1],
+		LunarMonth: chart.LunarMonth.NE, Paksha: paksha, Tithi: chart.Udaya.Tithi.NE, Vara: chart.Vara.NE,
+		Nakshatra: chart.Udaya.Nakshatra.NE, Yoga: chart.Udaya.Yoga.NE, Karana: chart.Panchanga.Karana[0].NE,
+	})
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
 		BS         patro.BSDate         `json:"bs"`
 		Eras       patro.Eras           `json:"eras"`
@@ -227,10 +241,11 @@ func (h *Handler) lagnas(c *gin.Context) {
 		Karana     element.Name         `json:"karana"`
 		Sunrise    time.Time            `json:"sunrise"`
 		Lagnas     []kundali.LagnaSpan  `json:"lagnas"`
+		Patrika    patrika.Text         `json:"patrika"`
 	}{
 		patro.BSDate{Date: bs, Text: bs.String(), MonthName: month[0], MonthNameNE: month[1]},
-		patro.ErasOf(bs.Year, date, chart.LunarMonth), chart.LunarMonth, chart.Vara, chart.Udaya,
-		chart.Panchanga.Karana[0].Name, chart.Sunrise, spans,
+		eras, chart.LunarMonth, chart.Vara, chart.Udaya,
+		chart.Panchanga.Karana[0].Name, chart.Sunrise, spans, written,
 	}, map[string]any{"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion})
 }
 

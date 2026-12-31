@@ -15,6 +15,8 @@ type LagnaSpan struct {
 	Start   time.Time    `json:"start"`
 	End     time.Time    `json:"end"`
 	Ishta   GhadiPala    `json:"ishta_kaal"` // of the start, since sunrise
+	// Muhurta is the patrika's sentence for this lagna.
+	Muhurta string `json:"muhurta,omitempty"`
 }
 
 // Lagnas divides the time from one sunrise to the next by the rising navamsa,

@@ -19,6 +19,7 @@ import (
 	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/astronomy/httpapi"
 	"nepali-panchanga-be/internal/modules/astronomy/meeus"
+	beliefapi "nepali-panchanga-be/internal/modules/belief/httpapi"
 	"nepali-panchanga-be/internal/modules/calendar"
 	gotraapi "nepali-panchanga-be/internal/modules/gotra/httpapi"
 	kundaliapi "nepali-panchanga-be/internal/modules/kundali/httpapi"
@@ -131,6 +132,7 @@ func run() error {
 		kundalis,
 		rashifalapi.New(bs, days),
 		gotraapi.New(),
+		beliefapi.New(),
 		saitapi.New(bs, patros),
 		officialapi.New(printed, uploadGuard),
 	}, calls...)...)

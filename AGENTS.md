@@ -52,6 +52,8 @@ Read `requirements.md` first. B0-B2, B4 and B5 are built; later paths are planne
 | Chart analysis (karaka, avastha, dignity, vargas, bhava, ashtakavarga, shadbala, bhava bala) | `internal/modules/kundali/{analysis,ashtakavarga,strength}.go` | - |
 | Chart reading (favourable things, running dasha, 56 questions, doshas, gochar; wording in `ne.json`) | `internal/modules/kundali/reading` | - |
 | A day's lagna and navamsa times (`GET /api/lagna`, for patrikas) | `internal/modules/kundali/lagna.go` | - |
+| Patrika sentences (names filled in on the device) | `internal/modules/patrika` | - |
+| Dream and mole meanings (`GET /api/beliefs/:topic`, our own text) | `internal/modules/belief` | - |
 | Kundali milan (`POST /api/kundali/milan`, Ashtakoota of 36) | `internal/modules/kundali/milan.go` | - |
 | Kundali request record (name, father, birth place and time; not the chart) | `internal/modules/kundali/{request.go,store}`, `migrations/0009_kundali_requests.sql` | - |
 | Gotra, pravar and surnames (`GET /api/gotras`, community list) | `internal/modules/gotra` | - |

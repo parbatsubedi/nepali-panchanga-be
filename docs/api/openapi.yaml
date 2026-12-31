@@ -175,6 +175,14 @@ paths:
       summary: Gotras with pravar and surnames (a community list, not verified)
       responses:
         "200": { description: "data is a list of name, name_ne, pravar and surnames; meta has source and verified (false)" }
+  /beliefs/{topic}:
+    get:
+      summary: What dreams and moles are taken to mean (our own wording, not verified)
+      parameters:
+        - { name: topic, in: path, required: true, schema: { type: string, enum: [dreams, moles] } }
+      responses:
+        "200": { description: "data is note and entries [thing, meaning], in Nepali" }
+        "404": { description: unknown topic }
   /sait:
     get:
       summary: Fit days (जुरेका दिन) of a BS year, for Kathmandu
