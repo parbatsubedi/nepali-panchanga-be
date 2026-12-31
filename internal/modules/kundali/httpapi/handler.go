@@ -138,7 +138,7 @@ func (h *Handler) cast(c *gin.Context) {
 		Analysis kundali.Analysis `json:"analysis"`
 		Reading  reading.Reading  `json:"reading"`
 	}{chart, patro.BSDate{Date: bs, Text: bs.String(), MonthName: n[0], MonthNameNE: n[1]},
-		patro.ErasOf(bs.Year, date, chart.LunarMonth), analysis, reading.Of(chart, analysis, today.Grahas)}, map[string]any{
+		patro.ErasOf(bs, date, chart.LunarMonth), analysis, reading.Of(chart, analysis, today.Grahas)}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
 }
@@ -219,7 +219,7 @@ func (h *Handler) lagnas(c *gin.Context) {
 		return
 	}
 	month := calendar.MonthNames[bs.Month-1]
-	eras := patro.ErasOf(bs.Year, date, chart.LunarMonth)
+	eras := patro.ErasOf(bs, date, chart.LunarMonth)
 	paksha := ""
 	if p := chart.Udaya.Tithi.Paksha; p != nil {
 		paksha = p.NE

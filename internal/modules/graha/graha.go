@@ -36,7 +36,8 @@ var names = []element.Pair{
 
 var planets = []vsop87.Planet{vsop87.Mars, vsop87.Mercury, vsop87.Jupiter, vsop87.Venus, vsop87.Saturn}
 
-func point(longitude float64) Point {
+// At places a sidereal longitude in its divisions.
+func At(longitude float64) Point {
 	l := astronomy.Normalize(math.Round(longitude*1e6) / 1e6)
 	long := element.Longitudes{Moon: l}
 	sign := rashi.Moon.Label(int(l / 30))
@@ -75,7 +76,7 @@ func Positions(jde float64, at func(float64) astronomy.Positions) []Graha {
 	out := make([]Graha, len(names))
 	for i := range out {
 		speed := math.Round(math.Remainder(after[i]-before[i], 360)*1e6) / 1e6
-		out[i] = Graha{Name: element.Named(names, i+1), Point: point(now[i]), Speed: speed, Retrograde: speed < 0}
+		out[i] = Graha{Name: element.Named(names, i+1), Point: At(now[i]), Speed: speed, Retrograde: speed < 0}
 	}
 	return out
 }

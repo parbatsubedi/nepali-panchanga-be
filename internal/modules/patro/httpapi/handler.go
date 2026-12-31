@@ -128,6 +128,7 @@ func (h *Handler) day(c *gin.Context) {
 		fail(c, err)
 		return
 	}
+	svc.Saura(day)
 	response.OK(c, http.StatusOK, "Calculation successful", day, meta(map[string]any{"location": dto, "profile": day.Panchanga.Profile}))
 }
 

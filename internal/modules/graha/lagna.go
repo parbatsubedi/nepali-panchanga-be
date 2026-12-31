@@ -19,5 +19,5 @@ func Ascendant(siderealTime, obliquity, latitude float64) float64 {
 // Lagna returns the sidereal ascendant at a place, longitude positive east.
 func Lagna(p astronomy.Positions, latitude, longitude float64) Point {
 	local := astro.ApparentSiderealTime(p.JulianUT, p.JulianTT, p.Nutation, p.Obliquity) + longitude
-	return point(Ascendant(local, p.Obliquity, latitude) - p.Nutation - p.Ayanamsa)
+	return At(Ascendant(local, p.Obliquity, latitude) - p.Nutation - p.Ayanamsa)
 }

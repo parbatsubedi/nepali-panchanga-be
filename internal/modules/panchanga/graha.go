@@ -34,6 +34,15 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 	}, nil
 }
 
+// Saura puts the Sun and Moon of a graha list where the Surya Siddhanta has
+// them, as the national panchanga committee asks of a patro; the others stay
+// modern. It is for grahas that are shown, not for the muhurta rules, which
+// were fitted to the modern ones.
+func (s *Service) Saura(grahas []graha.Graha, at time.Time) {
+	surya := engine{s.e.astro, Surya}.at(astronomy.JDE(at))
+	grahas[0].Point, grahas[1].Point = graha.At(surya.Sun), graha.At(surya.Moon)
+}
+
 // Lagna is the rising point at an instant, always drik.
 func (s *Service) Lagna(at time.Time, loc Location) (graha.Point, error) {
 	if err := errors.Join(loc.validate(), checkRange(at.UTC().Year())); err != nil {

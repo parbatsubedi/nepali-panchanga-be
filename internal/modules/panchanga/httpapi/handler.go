@@ -110,6 +110,7 @@ func (h *Handler) day(c *gin.Context) {
 		Fail(c, err)
 		return
 	}
+	svc.Saura(day.Grahas, day.Sunrise)
 	response.OK(c, http.StatusOK, "Calculation successful", day, meta(day.Profile, day.AtSunrise, dto))
 }
 
@@ -165,6 +166,7 @@ func (h *Handler) graha(c *gin.Context) {
 		Fail(c, err)
 		return
 	}
+	h.svc.Saura(sky.Grahas, at)
 	response.OK(c, http.StatusOK, "Calculation successful", sky, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion, "location": dto,
 	})

@@ -121,12 +121,14 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	if err != nil {
 		return Kundali{}, err
 	}
+	drik.Saura(sky.Grahas, birth)
 	at, err := drik.At(ctx, birth, loc)
 	if err != nil {
 		return Kundali{}, err
 	}
-	// The panchanga and the dashas follow the Surya Siddhanta, as the printed
-	// patro does; the grahas and lagna stay modern.
+	// As the national panchanga committee asks of a patro, the Sun, Moon,
+	// panchanga and dashas follow the Surya Siddhanta. The other grahas and the
+	// lagna stay modern.
 	elements, longitudes, err := s.Traditional(ctx, birth, loc.Zone)
 	if err != nil {
 		return Kundali{}, err

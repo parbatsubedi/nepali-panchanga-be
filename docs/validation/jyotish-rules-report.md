@@ -30,13 +30,28 @@ settle against a printed patro, not which side is right.
 Tribhagi (after the fix), Nepal Sambat, samvatsara, karaka method, avastha and dignity rules,
 ghat tithi, weekday, nakshatra and moon sign.
 
-**Differs:**
-- Graha positions: ours are drik, theirs are not (ayanamsa 24°36'). Moon 3°52' against 2°42', Mars
-  and Venus about 1°15' apart, Budha in Kumbha against Meena.
-- Because of that our chart and china give Krittika pada 3, syllable उ; theirs pada 2, ई. **Ours is
-  also inconsistent with itself:** pada and rashi come from the drik Moon, bhayat and dashas from
-  Surya Siddhanta.
-- Tithi, nakshatra and yoga end times: about 20 minutes apart. Cause not found.
-- Shaka year in Chaitra: ours 1921 (turns over on 1 Baisakh), theirs 1922.
-- Ghat yoga, karana, prahar: theirs व्यतीपात, बालव, 2 for Vrisha; ours (one source) शुक्ल, शकुनि, 4.
+**Differed:**
+- Graha positions: our Sun and Moon were drik, which put pada 3 on the chart against a bhayat that
+  means pada 2. **Fixed**, see below.
+- Tithi, nakshatra and yoga end times: about 49 pala apart. Theirs contradict their own bhayat
+  (ishta 45:16:57 less 25:46:07 puts the start of Krittika at 19:31, the china says 18:42); ours
+  agree with our bhayat.
+- Shaka year in Chaitra: ours 1921, theirs 1922. **Fixed.**
 - Shadbala and bhava bala order, lucky numbers and colours: differ. Not explained.
+
+## Method (2026-12-31)
+
+- The committee asks for the panchanga by the सौर (Surya Siddhanta) method and the other grahas by
+  केतकी: [notice of 21 Bhadra 2083](https://npns.gov.np/content/18/notice-regarding-publication-of-panchang/).
+- Charts and shown graha lists now take the Sun and Moon from the Surya Siddhanta. Reading the Sun
+  and Moon as part of the panchanga portion is our inference.
+- **The other grahas are not Ketaki.** They are modern drik, expected to be close; not compared.
+  Lagna is drik; the notice says nothing on it.
+- Sait keeps modern positions: with the Surya Sun and Moon, griharambha agreement with the printed
+  dates for 2082 fell from 0.50 to 0.36.
+- Shaka turns at lunar Chaitra, as on Drik Panchang and the reference chart.
+- Ghat chakra: all 12 signs match a
+  [second source](https://jyotishmitramilind.in/2025/02/21/%E0%A4%B0%E0%A4%BE%E0%A4%B6%E0%A5%80%E0%A4%82%E0%A4%9A%E0%A5%87-%E0%A4%98%E0%A4%BE%E0%A4%A4-%E0%A4%9A%E0%A4%95%E0%A5%8D%E0%A4%B0/)
+  (month, tithi, weekday, nakshatra, yoga, karana, first prahar). Another source gives शूल for
+  Vrisha's yoga.
+- Still unverified: Surya Siddhanta boundary times against a printed patro.

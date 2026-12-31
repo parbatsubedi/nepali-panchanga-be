@@ -56,15 +56,21 @@ func bsDate(d calendar.Date) BSDate {
 	return BSDate{d, d.String(), n[0], n[1]}
 }
 
-// ErasOf derives the year counts. Shaka turns over with 1 Baisakh. Nepal Sambat
-// turns over at the new moon that opens lunar Kartika.
-func ErasOf(bsYear int, ad time.Time, m panchanga.LunarMonth) Eras {
-	const kartika = 8
+// ErasOf derives the year counts. Shaka turns over at the new moon that opens
+// lunar Chaitra, which comes before 1 Baisakh. Nepal Sambat turns over at the
+// one that opens lunar Kartika.
+func ErasOf(bs calendar.Date, ad time.Time, m panchanga.LunarMonth) Eras {
+	const chaitra, kartika = 1, 8
+	shaka := bs.Year - 135
+	// Lunar Chaitra in the last months of a BS year already belongs to the next.
+	if m.ID == chaitra && bs.Month >= 11 {
+		shaka++
+	}
 	ns := ad.Year() - 880
 	if ad.Month() >= time.October && m.ID >= kartika && !(m.ID == kartika && m.Adhik) {
 		ns++
 	}
-	return Eras{Shaka: bsYear - 135, NepalSambat: ns}
+	return Eras{Shaka: shaka, NepalSambat: ns}
 }
 
 // WithMethod returns the service using another calculation method.
@@ -75,6 +81,9 @@ func (s *Service) WithMethod(m panchanga.Method) (*Service, error) {
 	}
 	return &Service{s.cal, p, s.festivals}, nil
 }
+
+// Saura gives a day that is to be shown the committee's Sun and Moon.
+func (s *Service) Saura(day Day) { s.panchanga.Saura(day.Panchanga.Grahas, day.Panchanga.Sunrise) }
 
 // Day returns the patro of an AD civil date.
 func (s *Service) Day(ctx context.Context, ad time.Time, loc panchanga.Location) (Day, error) {
@@ -101,7 +110,7 @@ func (s *Service) day(ctx context.Context, ad time.Time, loc panchanga.Location,
 	}
 	out := Day{
 		BS: bsDate(bs), AD: p.Date, Status: status,
-		Eras: ErasOf(bs.Year, ad, month), LunarMonth: month, Panchanga: p,
+		Eras: ErasOf(bs, ad, month), LunarMonth: month, Panchanga: p,
 	}
 	if out.Festivals, err = scan.On(ctx, ad); err != nil {
 		return Day{}, err
