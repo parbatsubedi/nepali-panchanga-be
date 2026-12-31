@@ -37,8 +37,8 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 
 // Saura puts the Sun and Moon of a graha list where the Surya Siddhanta has
 // them, as the national panchanga committee asks of a patro; the others stay
-// modern. It is for grahas that are shown, not for the muhurta rules, which
-// were fitted to the modern ones.
+// modern. Only a birth chart does this; the day's grahas stay modern, to agree
+// with the nakshatra shown beside them.
 func (s *Service) Saura(grahas []graha.Graha, at time.Time) {
 	surya := engine{s.e.astro, Surya}.at(astronomy.JDE(at))
 	grahas[0].Point, grahas[1].Point = graha.At(surya.Sun), graha.At(surya.Moon)
@@ -62,9 +62,8 @@ func (s *Service) Shown(ctx context.Context, elements *Elements, from, to time.T
 	return nil
 }
 
-// ShownDay is a day as it is to be shown.
+// ShownDay is a day as it is to be shown; its grahas are all modern already.
 func (s *Service) ShownDay(ctx context.Context, day *Day) error {
-	s.Saura(day.Grahas, day.Sunrise)
 	return s.Shown(ctx, &day.Elements, day.Sunrise, day.NextSunrise, day.Sunrise.Location())
 }
 

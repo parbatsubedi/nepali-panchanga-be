@@ -173,7 +173,6 @@ func (h *Handler) graha(c *gin.Context) {
 		Fail(c, err)
 		return
 	}
-	h.svc.Saura(sky.Grahas, at)
 	response.OK(c, http.StatusOK, "Calculation successful", sky, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion, "location": dto,
 	})

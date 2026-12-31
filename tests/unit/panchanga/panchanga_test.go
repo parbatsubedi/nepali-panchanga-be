@@ -329,3 +329,22 @@ func TestShownMoonElementsAreModern(t *testing.T) {
 		t.Error("the birth chart's nakshatra is no longer traditional")
 	}
 }
+
+// The day's Sun and Moon are those its shown nakshatra is reckoned from.
+func TestShownDayMoonAgreesWithItsNakshatra(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	for i := range 30 {
+		day, err := s.Day(ctx, time.Date(2026, 12, 1+i, 0, 0, 0, 0, npt), kathmandu)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.ShownDay(ctx, &day); err != nil {
+			t.Fatal(err)
+		}
+		moon, shown := day.Grahas[1], day.Elements.Nakshatra[0]
+		if moon.Nakshatra.EN != shown.EN && shown.End.Sub(day.Sunrise).Abs() > time.Minute {
+			t.Errorf("%s: graha Moon in %s, nakshatra shown %s", day.Date, moon.Nakshatra.EN, shown.EN)
+		}
+	}
+}

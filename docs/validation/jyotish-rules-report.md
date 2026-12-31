@@ -43,7 +43,8 @@ ghat tithi, weekday, nakshatra and moon sign.
 
 - The committee asks for the panchanga by the सौर (Surya Siddhanta) method and the other grahas by
   केतकी: [notice of 21 Bhadra 2083](https://npns.gov.np/content/18/notice-regarding-publication-of-panchang/).
-- Charts and shown graha lists now take the Sun and Moon from the Surya Siddhanta. Reading the Sun
+- Charts take the Sun and Moon from the Surya Siddhanta; the day's graha table is modern, to agree
+  with the nakshatra shown beside it. Reading the Sun
   and Moon as part of the panchanga portion is our inference.
 - **The other grahas are not Ketaki.** They are modern drik, expected to be close; not compared.
   Lagna is drik; the notice says nothing on it.
@@ -76,3 +77,8 @@ drik elements, six sait scores fell below their floor.
 
 Grahas against JPL Horizons, apparent tropical longitude (our ayanamsa added back), 12 instants
 1950-2075: Sun within 3", Moon within 40", Mars to Saturn within 22". Rahu, Ketu and lagna not checked.
+
+The day's graha table is modern again. Against JPL Horizons over the same 90 days, as shown by the
+default method: nakshatra and yoga name at sunrise 90/90, tithi name 86/90 (traditional by design);
+every first tithi, nakshatra, yoga and karana end within 0.6 minutes; Sun and Moon within 12".
+The app's day page for 2026-12-31 showed the same values as the API.

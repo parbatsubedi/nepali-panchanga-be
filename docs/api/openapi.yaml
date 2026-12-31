@@ -109,7 +109,7 @@ paths:
         - { name: lon, in: query, schema: { type: number } }
         - { name: tz, in: query, schema: { type: string } }
       responses:
-        "200": { description: "data has instant, lagna and grahas (Sun and Moon by the Surya Siddhanta, others modern; sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
+        "200": { description: "data has instant, lagna and grahas (all modern; sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
         "400": { description: bad instant, location or year }
   /lagna:
     get:
