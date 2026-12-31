@@ -111,6 +111,17 @@ paths:
       responses:
         "200": { description: "data has instant, lagna and grahas (sidereal_longitude, rashi, degree_in_rashi, nakshatra, pada, speed in degrees a day, retrograde)" }
         "400": { description: bad instant, location or year }
+  /lagna:
+    get:
+      summary: Rising signs and navamsas of one day, with the panchanga at sunrise
+      parameters:
+        - { name: bs, in: query, required: true, schema: { type: string } }
+        - { name: lat, in: query, required: true, schema: { type: number } }
+        - { name: lon, in: query, required: true, schema: { type: number } }
+        - { name: tz, in: query, required: true, schema: { type: string } }
+      responses:
+        "200": { description: "data has bs, eras, lunar_month, vara, udaya, karana, sunrise and lagnas [lagna, navamsa, start, end, ishta_kaal]" }
+        "400": { description: "bad date or location" }
   /kundali:
     post:
       summary: Birth chart (modern grahas and lagna, Surya Siddhanta panchanga and dashas, whole-sign houses, navamsa; no interpretation)

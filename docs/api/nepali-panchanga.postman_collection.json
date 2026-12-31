@@ -2620,6 +2620,19 @@
           "response": []
         },
         {
+          "name": "Lagna and navamsa of a day",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "ne"
+              }
+            ],
+            "url": {"raw": "{{baseUrl}}/lagna?bs=2083-09-17&lat=27.7172&lon=85.324&tz=Asia/Kathmandu", "host": ["{{baseUrl}}"], "path": ["lagna"]}
+          }
+        },
+        {
           "name": "Rashifal",
           "request": {
             "method": "GET",

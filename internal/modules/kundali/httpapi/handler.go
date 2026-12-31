@@ -7,6 +7,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"nepali-panchanga-be/internal/modules/astronomy"
 	"nepali-panchanga-be/internal/modules/calendar"
+	"nepali-panchanga-be/internal/modules/element"
 	"nepali-panchanga-be/internal/modules/kundali"
 	"nepali-panchanga-be/internal/modules/panchanga"
 	panchangaapi "nepali-panchanga-be/internal/modules/panchanga/httpapi"
@@ -39,6 +41,7 @@ func New(cal *calendar.Calendar, svc *panchanga.Service) *Handler {
 
 func (h *Handler) Register(r gin.IRouter) {
 	r.POST("/kundali", h.cast)
+	r.GET("/lagna", h.lagnas)
 	r.POST("/kundali/milan", h.milan)
 }
 
@@ -164,6 +167,62 @@ func (h *Handler) record(ctx context.Context, in request, date time.Time) {
 	if err != nil {
 		slog.ErrorContext(ctx, "keep kundali request", "error", err)
 	}
+}
+
+// lagnas answers for one BS date at a place: the day's panchanga at sunrise and
+// its rising signs, for writing a muhurta.
+func (h *Handler) lagnas(c *gin.Context) {
+	lat, latErr := strconv.ParseFloat(c.Query("lat"), 64)
+	lon, lonErr := strconv.ParseFloat(c.Query("lon"), 64)
+	zone, zoneErr := time.LoadLocation(c.Query("tz"))
+	if latErr != nil || lonErr != nil || zoneErr != nil || c.Query("tz") == "" || c.Query("tz") == "Local" {
+		response.Fail(c, http.StatusBadRequest, "INVALID_LOCATION", "unknown timezone")
+		return
+	}
+	bs, err := calendar.Parse(c.Query("bs"))
+	var date time.Time
+	if err == nil {
+		date, err = h.cal.ToAD(bs)
+	}
+	if err != nil {
+		response.Fail(c, http.StatusBadRequest, "INVALID_DATE", "date does not exist or is out of range; use YYYY-MM-DD")
+		return
+	}
+	loc := panchanga.Location{Latitude: lat, Longitude: lon, Zone: zone}
+	// The chart of the day's noon gives the sunrise, what was in force then, the
+	// lunar month and the eras.
+	y, m, d := date.Date()
+	chart, err := kundali.Cast(c.Request.Context(), h.svc, time.Date(y, m, d, 12, 0, 0, 0, zone), loc)
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return
+	}
+	// The next sunrise, to the minute, is that of the following day's noon.
+	after, err := kundali.Cast(c.Request.Context(), h.svc, time.Date(y, m, d+1, 12, 0, 0, 0, zone), loc)
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return
+	}
+	spans, err := kundali.Lagnas(h.svc, chart.Sunrise, after.Sunrise, loc)
+	if err != nil {
+		panchangaapi.Fail(c, err)
+		return
+	}
+	month := calendar.MonthNames[bs.Month-1]
+	response.OK(c, http.StatusOK, "Calculation successful", struct {
+		BS         patro.BSDate         `json:"bs"`
+		Eras       patro.Eras           `json:"eras"`
+		LunarMonth panchanga.LunarMonth `json:"lunar_month"`
+		Vara       element.Name         `json:"vara"`
+		Udaya      kundali.Udaya        `json:"udaya"`
+		Karana     element.Name         `json:"karana"`
+		Sunrise    time.Time            `json:"sunrise"`
+		Lagnas     []kundali.LagnaSpan  `json:"lagnas"`
+	}{
+		patro.BSDate{Date: bs, Text: bs.String(), MonthName: month[0], MonthNameNE: month[1]},
+		patro.ErasOf(bs.Year, date, chart.LunarMonth), chart.LunarMonth, chart.Vara, chart.Udaya,
+		chart.Panchanga.Karana[0].Name, chart.Sunrise, spans,
+	}, map[string]any{"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion})
 }
 
 // born is one person's birth moment. The Moon is the same from every place, so

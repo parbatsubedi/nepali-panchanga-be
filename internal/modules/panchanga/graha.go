@@ -33,3 +33,11 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 		JulianTT: p.JulianTT,
 	}, nil
 }
+
+// Lagna is the rising point at an instant, always drik.
+func (s *Service) Lagna(at time.Time, loc Location) (graha.Point, error) {
+	if err := errors.Join(loc.validate(), checkRange(at.UTC().Year())); err != nil {
+		return graha.Point{}, err
+	}
+	return graha.Lagna(s.e.astro.AtJDE(astronomy.JDE(at)), loc.Latitude, loc.Longitude), nil
+}
