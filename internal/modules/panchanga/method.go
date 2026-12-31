@@ -10,7 +10,7 @@ import (
 
 // Method selects how tithi, nakshatra, yoga, karana, rashi and lunar month are
 // calculated. Rise, set, the astronomical degrees and tithi start and end times
-// are always drik.
+// are always drik, and so are the Moon's elements as shown; see Service.Shown.
 type Method string
 
 const (

@@ -82,8 +82,15 @@ func (s *Service) WithMethod(m panchanga.Method) (*Service, error) {
 	return &Service{s.cal, p, s.festivals}, nil
 }
 
-// Saura gives a day that is to be shown the committee's Sun and Moon.
-func (s *Service) Saura(day Day) { s.panchanga.Saura(day.Panchanga.Grahas, day.Panchanga.Sunrise) }
+// Shown prepares days for display; see panchanga.Service.Shown.
+func (s *Service) Shown(ctx context.Context, days ...*Day) error {
+	for _, day := range days {
+		if err := s.panchanga.ShownDay(ctx, &day.Panchanga); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 // Day returns the patro of an AD civil date.
 func (s *Service) Day(ctx context.Context, ad time.Time, loc panchanga.Location) (Day, error) {

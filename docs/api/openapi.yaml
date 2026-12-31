@@ -2936,7 +2936,7 @@ components:
         The token from sign-in. An opaque random session id, not a JWT: there is no signing secret for it,
         the server stores only its hash. See the "Keys and secrets" section of README.md in this folder.
   parameters:
-    method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the elements and lunar month; rise, set, degrees and tithi start and end times are always drik" }
+    method: { name: method, in: query, schema: { type: string, enum: [surya, drik], default: surya }, description: "Method for the tithi name, Sun rashi and lunar month; rise, set, degrees, tithi times and the shown nakshatra, pada, yoga, karana and Moon rashi are always drik" }
     ad: { name: ad, in: query, schema: { type: string, format: date } }
     bs: { name: bs, in: query, schema: { type: string }, description: "BS date YYYY-MM-DD" }
     lat: { name: lat, in: query, schema: { type: number, minimum: -65, maximum: 65 }, description: "Give lat, lon and tz together; default Kathmandu" }

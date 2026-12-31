@@ -128,7 +128,10 @@ func (h *Handler) day(c *gin.Context) {
 		fail(c, err)
 		return
 	}
-	svc.Saura(day)
+	if err := svc.Shown(c.Request.Context(), &day); err != nil {
+		fail(c, err)
+		return
+	}
 	response.OK(c, http.StatusOK, "Calculation successful", day, meta(map[string]any{"location": dto, "profile": day.Panchanga.Profile}))
 }
 
@@ -163,6 +166,12 @@ func (h *Handler) month(c *gin.Context) {
 	if err != nil {
 		fail(c, err)
 		return
+	}
+	for i := range month.Days {
+		if err := svc.Shown(c.Request.Context(), &month.Days[i]); err != nil {
+			fail(c, err)
+			return
+		}
 	}
 	response.OK(c, http.StatusOK, "Calculation successful", month,
 		meta(map[string]any{"location": dto, "profile": month.Days[0].Panchanga.Profile}))

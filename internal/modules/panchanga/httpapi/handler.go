@@ -110,7 +110,10 @@ func (h *Handler) day(c *gin.Context) {
 		Fail(c, err)
 		return
 	}
-	svc.Saura(day.Grahas, day.Sunrise)
+	if err := svc.ShownDay(c.Request.Context(), &day); err != nil {
+		Fail(c, err)
+		return
+	}
 	response.OK(c, http.StatusOK, "Calculation successful", day, meta(day.Profile, day.AtSunrise, dto))
 }
 
@@ -135,6 +138,10 @@ func (h *Handler) at(c *gin.Context) {
 	}
 	in, err := svc.At(c.Request.Context(), at, loc)
 	if err != nil {
+		Fail(c, err)
+		return
+	}
+	if err := svc.Shown(c.Request.Context(), &in.Elements, at, at, loc.Zone); err != nil {
 		Fail(c, err)
 		return
 	}

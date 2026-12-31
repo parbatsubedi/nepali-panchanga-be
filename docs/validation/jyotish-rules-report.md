@@ -55,3 +55,24 @@ ghat tithi, weekday, nakshatra and moon sign.
   (month, tithi, weekday, nakshatra, yoga, karana, first prahar). Another source gives शूल for
   Vrisha's yoga.
 - Still unverified: Surya Siddhanta boundary times against a printed patro.
+
+## Shown panchanga against Hamro Patro, grahas against JPL (2026-12-31)
+
+90 days, one a week from 2025-04-16 to 2026-12-30, Kathmandu. Hamro Patro is a third party.
+
+| Shown by the default method | Same name | Ends within 10 minutes (same-name days) |
+|---|---|---|
+| Nakshatra | 90/90 | 90/90, median 2.4 min |
+| Yoga | 90/90 | 90/90, median 2.2 min |
+| Karana | 89/90 | 88/89 |
+| Tithi (name traditional, time drik) | 83/90 | 82/83 |
+
+Sunrise and sunset agree within a minute. The tithi names that differ are from their computed
+panchanga; their date label followed Surya Siddhanta on the 4 sampled days where methods disagree.
+
+Nakshatra, pada, yoga, karana and Moon rashi shown by the default method are now drik (they were
+Surya Siddhanta, 7/83 nakshatra ends within 10 minutes). Sait and charts keep Surya Siddhanta; with
+drik elements, six sait scores fell below their floor.
+
+Grahas against JPL Horizons, apparent tropical longitude (our ayanamsa added back), 12 instants
+1950-2075: Sun within 3", Moon within 40", Mars to Saturn within 22". Rahu, Ketu and lagna not checked.

@@ -284,3 +284,48 @@ func TestTithiTimesAreModern(t *testing.T) {
 		}
 	}
 }
+
+// The default method shows the nakshatra, its pada, the Moon's rashi, yoga and
+// karana where they are in the sky; only the names that fix the calendar and a
+// birth chart stay traditional.
+func TestShownMoonElementsAreModern(t *testing.T) {
+	surya := newService(t)
+	drik, err := surya.WithMethod(panchanga.Drik)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	at := time.Date(2027, 1, 1, 6, 55, 0, 0, npt)
+	shown, err := surya.Elements(ctx, at, at, npt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := surya.Shown(ctx, &shown, at, at, npt); err != nil {
+		t.Fatal(err)
+	}
+	modern, err := drik.Elements(ctx, at, at, npt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name      string
+		got, want []panchanga.Element
+	}{
+		{"nakshatra", shown.Nakshatra, modern.Nakshatra},
+		{"pada", shown.Pada, modern.Pada},
+		{"yoga", shown.Yoga, modern.Yoga},
+		{"karana", shown.Karana, modern.Karana},
+		{"moon rashi", shown.MoonRashi, modern.MoonRashi},
+	} {
+		if c.got[0].ID != c.want[0].ID || !c.got[0].End.Equal(c.want[0].End) {
+			t.Errorf("%s: %s ending %v, want %s ending %v", c.name, c.got[0].EN, c.got[0].End, c.want[0].EN, c.want[0].End)
+		}
+	}
+	old, _, err := surya.Traditional(ctx, at, npt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if old.Nakshatra[0].End.Equal(modern.Nakshatra[0].End) {
+		t.Error("the birth chart's nakshatra is no longer traditional")
+	}
+}

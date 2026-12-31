@@ -1,6 +1,7 @@
 package panchanga
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -41,6 +42,30 @@ func (s *Service) Grahas(at time.Time, loc Location) (Sky, error) {
 func (s *Service) Saura(grahas []graha.Graha, at time.Time) {
 	surya := engine{s.e.astro, Surya}.at(astronomy.JDE(at))
 	grahas[0].Point, grahas[1].Point = graha.At(surya.Sun), graha.At(surya.Moon)
+}
+
+// Shown puts what follows the Moon (nakshatra, pada, yoga, karana and Moon
+// rashi) where it is in the sky, as public patros print it; the tithi name stays
+// with the method. Like Saura it is for display: the sait rules were fitted to
+// the method's own elements.
+func (s *Service) Shown(ctx context.Context, elements *Elements, from, to time.Time, zone *time.Location) error {
+	if s.e.method == Drik {
+		return nil
+	}
+	drik := &Service{engine{s.e.astro, Drik}}
+	modern, err := drik.elements(ctx, from, to, zone, false)
+	if err != nil {
+		return err
+	}
+	elements.Nakshatra, elements.Pada, elements.Yoga = modern.Nakshatra, modern.Pada, modern.Yoga
+	elements.Karana, elements.MoonRashi = modern.Karana, modern.MoonRashi
+	return nil
+}
+
+// ShownDay is a day as it is to be shown.
+func (s *Service) ShownDay(ctx context.Context, day *Day) error {
+	s.Saura(day.Grahas, day.Sunrise)
+	return s.Shown(ctx, &day.Elements, day.Sunrise, day.NextSunrise, day.Sunrise.Location())
 }
 
 // Lagna is the rising point at an instant, always drik.
