@@ -51,6 +51,9 @@ func TestReading(t *testing.T) {
 	if len(out.Gochar) != 9 || len(out.Doshas) != 4 {
 		t.Fatalf("gochar %d, doshas %d", len(out.Gochar), len(out.Doshas))
 	}
+	if len(out.Mahadashas) != 9 {
+		t.Errorf("mahadashas: %d", len(out.Mahadashas))
+	}
 	// Eight entries, the last the moon sign to avoid.
 	if len(out.Ghat) != 8 || out.Ghat[7].Label != "घात चन्द्र" {
 		t.Errorf("ghat chakra: %+v", out.Ghat)

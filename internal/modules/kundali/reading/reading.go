@@ -96,13 +96,15 @@ type Entry struct {
 }
 
 type Reading struct {
-	Note    string    `json:"note"`
-	Shubha  Favour    `json:"shubha"`
-	Ashubha Favour    `json:"ashubha"`
-	Dasha   []Period  `json:"dasha"` // the running mahadasha, then antardasha
-	Topics  []Topic   `json:"topics"`
-	Doshas  []Dosha   `json:"doshas"`
-	Gochar  []Transit `json:"gochar"`
+	// Mahadashas is what each of the nine stands for, in the order they run.
+	Mahadashas []Period  `json:"mahadashas"`
+	Note       string    `json:"note"`
+	Shubha     Favour    `json:"shubha"`
+	Ashubha    Favour    `json:"ashubha"`
+	Dasha      []Period  `json:"dasha"` // the running mahadasha, then antardasha
+	Topics     []Topic   `json:"topics"`
+	Doshas     []Dosha   `json:"doshas"`
+	Gochar     []Transit `json:"gochar"`
 	// Ghat is the ghat chakra: what is to be avoided for the birth moon's sign.
 	Ghat []Entry `json:"ghat"`
 }
@@ -157,6 +159,7 @@ func Of(k kundali.Kundali, a kundali.Analysis, today []kundali.Graha) Reading {
 	// The lords of the running mahadasha and antardasha, as graha indices.
 	var running []int
 	for _, d := range k.Dashas {
+		out.Mahadashas = append(out.Mahadashas, Period{d.Name, text.Dasha[d.ID-1]})
 		if !d.Current {
 			continue
 		}
