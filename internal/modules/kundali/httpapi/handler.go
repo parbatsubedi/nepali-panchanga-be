@@ -116,6 +116,7 @@ func (h *Handler) cast(c *gin.Context) {
 		return
 	}
 	h.record(c.Request.Context(), in, date)
+	chart.Annotate(h.calendar())
 	c.Header("Cache-Control", "no-store")
 	n := calendar.MonthNames[bs.Month-1]
 	response.OK(c, http.StatusOK, "Calculation successful", struct {
@@ -126,6 +127,21 @@ func (h *Handler) cast(c *gin.Context) {
 		patro.ErasOf(bs.Year, date, chart.LunarMonth)}, map[string]any{
 		"profile": astronomy.ProfileID, "engine_version": astronomy.EngineVersion,
 	})
+}
+
+// calendar is what the dashas of a chart need.
+func (h *Handler) calendar() kundali.Calendar {
+	return kundali.Calendar{
+		Now: time.Now(),
+		BS: func(at time.Time) string {
+			year, month, day := at.Date()
+			date, err := h.cal.FromAD(time.Date(year, month, day, 0, 0, 0, 0, time.UTC))
+			if err != nil {
+				return ""
+			}
+			return date.String()
+		},
+	}
 }
 
 // record keeps the request. A failure is logged and the reader still gets the chart.

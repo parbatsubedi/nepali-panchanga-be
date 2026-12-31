@@ -7,6 +7,7 @@ package kundali
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"nepali-panchanga-be/internal/modules/element"
@@ -44,6 +45,11 @@ type Kundali struct {
 	Tribhagi   []Period           `json:"tribhagi"`
 	Yogini     []Period           `json:"yogini"`
 	Samvatsara element.Name       `json:"samvatsara"`
+	// The same dashas with the elapsed part not deducted (bhukti nakataeko):
+	// the first period runs its full length from the birth.
+	DashasUncut   []Dasha  `json:"vimshottari_uncut"`
+	TribhagiUncut []Period `json:"tribhagi_uncut"`
+	YoginiUncut   []Period `json:"yogini_uncut"`
 	// The day of the birth runs from the sunrise before it to the next one.
 	Sunrise time.Time `json:"sunrise"`
 	Sunset  time.Time `json:"sunset"`
@@ -170,10 +176,10 @@ func Cast(ctx context.Context, s *panchanga.Service, birth time.Time, loc pancha
 	if out.LunarMonth, err = drik.LunarMonth(birth, loc.Zone); err != nil {
 		return Kundali{}, err
 	}
-	moon := longitudes.Moon
-	out.Dashas = Vimshottari(moon/nakshatra.Kind.Degrees, out.Birth)
-	out.Tribhagi = Tribhagi(moon/nakshatra.Kind.Degrees, out.Birth)
-	out.Yogini = Yogini(moon/nakshatra.Kind.Degrees, out.Birth)
+	stars := longitudes.Moon / nakshatra.Kind.Degrees
+	out.Dashas, out.DashasUncut = Vimshottari(stars, out.Birth), Vimshottari(math.Floor(stars), out.Birth)
+	out.Tribhagi, out.TribhagiUncut = Tribhagi(stars, out.Birth), Tribhagi(math.Floor(stars), out.Birth)
+	out.Yogini, out.YoginiUncut = Yogini(stars, out.Birth), Yogini(math.Floor(stars), out.Birth)
 	if out.Samvatsara, err = samvatsara(drik, birth, loc.Zone); err != nil {
 		return Kundali{}, err
 	}

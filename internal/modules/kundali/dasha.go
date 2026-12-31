@@ -12,6 +12,13 @@ type Period struct {
 	element.Name
 	Start time.Time `json:"start"`
 	End   time.Time `json:"end"`
+	// Filled by Analyse: the BS dates, the ages in completed years, and whether
+	// it is running now.
+	StartBS  string `json:"start_bs,omitempty"`
+	EndBS    string `json:"end_bs,omitempty"`
+	StartAge int    `json:"start_age"`
+	EndAge   int    `json:"end_age"`
+	Current  bool   `json:"current"`
 }
 
 // Dasha is a mahadasha with its antardashas.
@@ -48,13 +55,13 @@ func Vimshottari(moon float64, birth time.Time) []Dasha {
 	for i := range out {
 		lord := (first + i) % len(lords)
 		end := start + years[lord]
-		d := Dasha{Period: Period{element.Named(lords, lord+1), at(math.Max(start, 0)), at(end)}}
+		d := Dasha{Period: Period{Name: element.Named(lords, lord+1), Start: at(math.Max(start, 0)), End: at(end)}}
 		sub := start
 		for j := range lords {
 			k := (lord + j) % len(lords)
 			next := sub + years[lord]*years[k]/cycle
 			if next > 1e-9 {
-				d.Antar = append(d.Antar, Period{element.Named(lords, k+1), at(math.Max(sub, 0)), at(next)})
+				d.Antar = append(d.Antar, Period{Name: element.Named(lords, k+1), Start: at(math.Max(sub, 0)), End: at(next)})
 			}
 			sub = next
 		}
@@ -78,7 +85,7 @@ func periods(names []element.Pair, length []float64, first int, gone float64, co
 	for i := range out {
 		k := (first + i) % len(names)
 		end := start + length[k]
-		out[i] = Period{element.Named(names, k+1), at(math.Max(start, 0)), at(end)}
+		out[i] = Period{Name: element.Named(names, k+1), Start: at(math.Max(start, 0)), End: at(end)}
 		start = end
 	}
 	return out
